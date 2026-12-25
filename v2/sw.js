@@ -2,7 +2,7 @@
 // Cache-First für App-Shell, Network-First für Firebase / Wetter / Fonts.
 // Bei jedem Deployment CACHE_VERSION hochzählen → erzwingt frischen Cache.
 
-const CACHE_VERSION = 'v2.17.0';
+const CACHE_VERSION = 'v2.18.0';
 const SHELL_CACHE = `heinecke-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `heinecke-runtime-${CACHE_VERSION}`;
 
@@ -12,6 +12,9 @@ const SHELL_ASSETS = [
     './index.html',
     './manifest.webmanifest',
     './fonts/familjen-grotesk-latin.woff2',
+    './vendor/firebase-app-compat.js',
+    './vendor/firebase-database-compat.js',
+    './vendor/firebase-auth-compat.js',
     './icons/icon.svg',
     './icons/icon-192.png',
     './icons/icon-512.png',
@@ -22,7 +25,7 @@ const SHELL_ASSETS = [
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(SHELL_CACHE)
-            .then((cache) => cache.addAll(SHELL_ASSETS))
+            .then((cache) => cache.addAll(SHELL_ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
             .then(() => self.skipWaiting())
     );
 });
@@ -56,12 +59,6 @@ self.addEventListener('fetch', (event) => {
         return; // Browser-Default → kein SW-Eingriff
     }
 
-    // Open-Meteo Wetter → Network-First, fallback auf Cache
-    if (url.hostname.includes('open-meteo.com')) {
-        event.respondWith(networkFirst(req));
-        return;
-    }
-
     // Google Fonts → Cache-First (CSS) + Stale-While-Revalidate
     if (url.hostname.includes('fonts.googleapis.com') ||
         url.hostname.includes('fonts.gstatic.com')) {
@@ -69,9 +66,9 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Firebase SDK von gstatic → Cache-First
-    if (url.hostname.includes('gstatic.com')) {
-        event.respondWith(cacheFirst(req));
+    // Seite selbst → Netz zuerst (max. 3 s), damit Korrekturen sofort ankommen; offline aus dem Cache
+    if (req.mode === 'navigate') {
+        event.respondWith(pageNetworkFirst(req));
         return;
     }
 
@@ -103,19 +100,13 @@ async function cacheFirst(req) {
     }
 }
 
-async function networkFirst(req) {
-    try {
-        const fresh = await fetch(req);
-        if (fresh && fresh.status === 200) {
-            const cache = await caches.open(RUNTIME_CACHE);
-            cache.put(req, fresh.clone());
-        }
-        return fresh;
-    } catch (e) {
-        const cached = await caches.match(req);
-        if (cached) return cached;
-        throw e;
-    }
+async function pageNetworkFirst(req) {
+    const cached = await caches.match('./index.html');
+    const fresh = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+    if (!cached) return fresh;
+    const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 3000));
+    const res = await Promise.race([fresh.catch(() => null), timeout]);
+    return res && res.ok ? res : cached;
 }
 
 async function staleWhileRevalidate(req) {
