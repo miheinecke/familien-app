@@ -534,6 +534,30 @@
         .packlist-item-info, .cleaning-item-info { flex: 1; min-width: 0; }
         .packlist-item-tag { display: inline-block; margin-left: 8px; font-size: 0.875rem; color: var(--text-muted); }
 
+        /* ==================== PACKLISTE SPRACHE ==================== */
+        .pack-voice-open { width: 100%; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .pack-voice-open svg { width: 20px; height: 20px; flex-shrink: 0; }
+        .pack-voice { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; z-index: 190; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+        .pack-voice[hidden] { display: none; }
+        .pack-voice > * { width: 100%; max-width: 640px; margin: 0 auto; }
+        .pack-voice .pack-voice-head { max-width: none; background: var(--area); color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px var(--gap); margin-bottom: 14px; }
+        .pack-voice-head h2 { font-family: var(--font); font-size: 1.4rem; min-width: 0; overflow-wrap: anywhere; }
+        .pack-voice-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
+        .pack-voice-body textarea { width: 100%; resize: vertical; line-height: 1.45; }
+        .pack-voice-hint { font-size: 0.88rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 10px; }
+        .pack-voice-group { font-family: var(--font); font-size: 1rem; margin: 18px 0 8px; }
+        .pack-voice-row { display: flex; align-items: flex-start; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+        .pack-voice-row > input { width: 24px; height: 24px; margin: 10px; flex-shrink: 0; accent-color: var(--primary-green); }
+        .pack-voice-main { flex: 1; min-width: 0; padding-top: 11px; overflow-wrap: anywhere; }
+        .pack-voice-main small { display: block; font-size: 0.82rem; color: var(--text-muted); }
+        .pack-voice-main.edit { padding-top: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+        .pack-voice-main.edit .add-input { flex: 1 1 100%; min-width: 0; }
+        .pack-voice-main.edit select { flex: 1 1 40%; min-width: 0; min-height: 46px; padding: 0 10px; border: 1px solid var(--text-muted); border-radius: 12px; background: var(--card); color: var(--text); font-size: 1rem; }
+        .pack-voice-head .ghost-btn { color: var(--ink); border-color: var(--ink); flex-shrink: 0; }
+        .pack-voice-foot { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+        .pack-voice-foot .add-btn { width: 100%; }
+        .pack-voice-foot .add-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+
         /* ==================== REINIGUNG ==================== */
         .cleaning-last-done, .cleaning-note { font-size: 0.875rem; color: var(--text-muted); }
 
@@ -702,7 +726,7 @@
             <details>
                 <summary>Über die KI-Features</summary>
                 <p>
-                    <strong>Mikrofon (gratis):</strong> Diktieren über Web Speech API. Wird im richtigen Bereich abgelegt.<br><br>
+                    <strong>Mikrofon (gratis):</strong> Der Browser wandelt deine Stimme in Text um und schickt den Ton dafür je nach Browser an seinen Anbieter, zum Beispiel Google. In der Packliste sprichst du über das Mikrofon der Handytastatur.<br><br>
                     <strong>Foto → Einkauf (mit API-Key):</strong> Kassenzettel oder Liste fotografieren, Claude liest die Items aus und schlägt Einträge vor.<br><br>
                     <strong>Menü-Vorschlag (mit API-Key):</strong> Claude generiert einen Wochenplan basierend auf Saison und schon geplanten Mahlzeiten.<br><br>
                     Kosten pro Anfrage: ~1-3 Rappen. API-Key wird nur lokal gespeichert.
@@ -718,6 +742,23 @@
     <div class="voice-bubble" id="voice-bubble">
         <div class="vb-label">Höre zu… sprich jetzt</div>
         <div id="voice-text">…</div>
+    </div>
+
+    <!-- Packliste: diktierter Text wird auf dem Gerät ausgewertet und erst nach «Übernehmen» gespeichert -->
+    <div class="pack-voice" id="pack-voice" data-tab="packliste" role="dialog" aria-modal="true" aria-labelledby="pack-voice-title" hidden>
+        <div class="pack-voice-head">
+            <h2 id="pack-voice-title">Packliste</h2>
+            <button class="ghost-btn" onclick="closePackVoice()">Schliessen</button>
+        </div>
+        <div class="pack-voice-body">
+            <p class="pack-voice-hint" id="pack-voice-hint">Tippe ins Feld und dann auf das Mikrofon deiner Handytastatur. Sag einfach, was eingepackt ist und was noch mitmuss.</p>
+            <textarea class="add-input" id="pack-voice-text" rows="4" maxlength="5000" aria-label="Diktierter Text" aria-describedby="pack-voice-hint" placeholder="Die Zahnbürsten sind eingepackt. Wir brauchen noch ein Buch und Snacks."></textarea>
+            <div id="pack-voice-preview" aria-live="polite"></div>
+            <p class="pack-voice-hint" style="margin-top:16px;">Die App wertet den Text nur auf diesem Gerät aus. Das Umwandeln von Sprache in Text macht deine Tastatur. Je nach Einstellung schickt sie den Ton an ihren Anbieter, zum Beispiel Google.</p>
+        </div>
+        <div class="pack-voice-foot">
+            <button class="add-btn" id="pack-voice-apply" onclick="applyPackVoice()" disabled>Übernehmen</button>
+        </div>
     </div>
 
     <!-- ==================== INSTALL BANNER ==================== -->
@@ -862,6 +903,10 @@
             </div>
         </div>
         <div class="sheet-body">
+            <button class="add-btn pack-voice-open" id="pack-voice-open" onclick="openPackVoice()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                Reinsprechen
+            </button>
             <div class="add-form">
                 <input type="text" class="add-input" id="packlist-input" placeholder="Neuer Gegenstand...">
                 <select class="category-select" id="packlist-category"></select>
@@ -2172,6 +2217,446 @@
     }
 
     // ============================================================
+    // PACKLISTE SPRACHE – freier, diktierter Text → abhaken / hinzufügen
+    // Läuft ganz auf dem Gerät. Gespeichert wird erst in applyPackVoice().
+    // ============================================================
+    const PV_FILLER = new Set(('ich du er sie es wir ihr man mir mich dir uns euch hab habe haben hat hast habt hatte bin ist sind war wird werden ' +
+        'muss müssen müsste müssten sollte sollten soll sollen kann kannst können könnte könntest möchte möchten will wollen darf dürfen dürft denk denke denken denkt dran daran gibt lass lasst brauche brauchen braucht bräuchten ' +
+        'der die das den dem des ein eine einen einem einer eines noch schon bereits jetzt nun gerade eben auch dann danach dazu ausserdem außerdem und oder aber also ' +
+        'ja nein genau ok okay gut super so halt mal bitte unbedingt sicher natürlich eigentlich vielleicht glaube glaub ähm äh hm eh hey hallo claude ' +
+        'alle alles beide ganz fertig bereit parat drin dabei mit rein rauf drauf auf in im ins zum zur für von vom an am bei aus zu da hier dort was wo wie ' +
+        'liste packliste koffer tasche auto gepackt eingepackt verpackt verstaut abgehakt abhaken erledigt packen einpacken mitnehmen mitgenommen mitkommen mitmuss mitmüssen ' +
+        'hinzufügen hinzu aufschreiben schreib schreibe notieren notier setz setze tu vergessen vergesst vergiss nicht nichts fehlt fehlen fehlte neu neue neues ' +
+        'mein meine meinen meiner meinem unser unsere unseren unserer sein seine seinen ihre ihren deine dein nämlich übrigens einfach irgendwie nochmal wieder sonst weiter weiteres streichen gestrichen löschen gelöscht entfernen rausnehmen weg').split(' '));
+    const PV_REMOVE = /(brauch\S*( wir| ich| es| man)?( doch)?( gar)? (nicht|kein\S*)|nicht mehr nötig|nicht mitnehmen|\b(streich\S*|gestrichen|lösch\S*|gelöscht|entfern\S*|rausnehmen|kann weg|können weg)(?![\wäöü]))/gi;
+    const PV_NOTYET = /\b(noch nicht|noch nichts|nicht) (\S+ )?(ein|ver)?gepackt(?![\wäöü])|\b(ein)?gepackt (ist|sind|habe?n?) (\S+ )?noch nicht(?![\wäöü])/gi;
+    const PV_DONE = /(?<![\wäöü])(eingepackt|gepackt|verpackt|verstaut|abgehakt|abhaken|hak\S* ab|erledigt|parat|schon drin|schon dabei|(ist|sind) (jetzt |bereits )?(drin|dabei)|im (koffer|auto)|in der tasche|(hab|habe|haben) (ich|wir) (schon|bereits)|(schon|bereits) bereit)(?![\wäöü])/gi;
+    const PV_ADD = /(?<![\wäöü])(brauch\S*|bräucht\S*|müss\S*|muss|soll\S*|fehl(t|en)|(nicht )?vergess\S*|nicht vergiss|vergiss nicht|hinzufügen|dazu|mitnehmen|einpacken|packen|aufschreiben|schreib\S*|notier\S*|setz\S*|(auf|in) die (pack)?liste|neu|möcht\S*|will|wollen|denk\S* (an|dran)|kommt noch|kommen noch)(?![\wäöü])/gi;
+
+    function pvNorm(s) {
+        return String(s).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+    function pvStem(w) {
+        const n = pvNorm(w);
+        return n.length > 4 ? n.replace(/(ern|en|er|es|e|n|s|li)$/, '') : n;
+    }
+    function pvWords(s) {
+        return String(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    }
+    function pvIsFiller(w) { return PV_FILLER.has(w.toLowerCase()); }
+
+    // Kölner Phonetik: gleich klingende Wörter bekommen denselben Code (gegen Hörfehler)
+    function pvSound(word) {
+        const w = pvNorm(word).replace(/[^a-z]/g, '');
+        let out = '';
+        for (let i = 0; i < w.length; i++) {
+            const c = w[i], p = w[i - 1] || '', n = w[i + 1] || '';
+            let k = '';
+            if ('aeijouy'.includes(c)) k = '0';
+            else if (c === 'b' || (c === 'p' && n !== 'h')) k = '1';
+            else if ('dt'.includes(c)) k = n && 'csz'.includes(n) ? '8' : '2';
+            else if ('fvwp'.includes(c)) k = '3';
+            else if ('gkq'.includes(c)) k = '4';
+            else if (c === 'c') k = p && 'sz'.includes(p) ? '8' : (n && (i ? 'ahkoqux' : 'ahkloqrux').includes(n) ? '4' : '8');
+            else if (c === 'x') k = '48';
+            else if (c === 'l') k = '5';
+            else if ('mn'.includes(c)) k = '6';
+            else if (c === 'r') k = '7';
+            else if ('sz'.includes(c)) k = '8';
+            if (k && !out.endsWith(k)) out += k;
+        }
+        return out.replace(/(?!^)0/g, '');
+    }
+    function pvDistance(a, b) {
+        let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+        for (let i = 1; i <= a.length; i++) {
+            const next = [i];
+            for (let j = 1; j <= b.length; j++) {
+                next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            }
+            row = next;
+        }
+        return row[b.length];
+    }
+    // Ähnlichkeit zweier Wörter, 0 bis 1
+    function pvWordSim(a, b) {
+        const x = pvStem(a), y = pvStem(b);
+        if (x === y) return 1;
+        const len = Math.max(x.length, y.length), min = Math.min(x.length, y.length);
+        if (min < 4) return 0;
+        const d = pvDistance(x, y);
+        if (d === 1 && len >= 5) return 0.9;
+        if (d === 2 && len >= 8) return 0.82;
+        // Zusammensetzungen: «Jacke» ↔ «Regenjacke», «Wickel» ↔ «Wickelunterlage»
+        if (min >= 5 && (x.endsWith(y) || y.endsWith(x) || x.startsWith(y) || y.startsWith(x))) return 0.6;
+        const sx = pvSound(a), sy = pvSound(b);
+        if (min >= 5 && Math.min(sx.length, sy.length) >= 3 && 1 - d / len >= 0.5) {
+            if (sx === sy) return 0.8;
+            if (pvDistance(sx, sy) === 1) return 0.62;
+        }
+        return 0;
+    }
+    function pvPersonOf(word, people) {
+        const w = pvNorm(word);
+        return people.find(p => pvNorm(p) === w) ||
+            people.find(p => w.length >= 4 && p.length >= 4 && w[0] === pvNorm(p)[0] && pvDistance(w, pvNorm(p)) === 1) || '';
+    }
+
+    // Text → Stücke mit Absicht: { text, intent: 'done' | 'add' | 'remove' | '' }
+    function pvSegments(text) {
+        const out = [];
+        let carry = '';
+        const mark = s => {
+            const found = [];
+            const scan = (re, intent) => { for (const m of s.matchAll(re)) found.push({ at: m.index, end: m.index + m[0].length, intent }); };
+            scan(PV_REMOVE, 'remove');
+            scan(PV_NOTYET, 'add');
+            const strong = found.slice();
+            const free = m => !strong.some(f => m.index < f.end && m.index + m[0].length > f.at);
+            for (const m of s.matchAll(PV_DONE)) if (free(m)) found.push({ at: m.index, end: m.index + m[0].length, intent: 'done' });
+            for (const m of s.matchAll(PV_ADD)) if (free(m)) found.push({ at: m.index, end: m.index + m[0].length, intent: 'add' });
+            return found.sort((a, b) => a.at - b.at);
+        };
+        const hasThing = s => pvWords(s).some(w => !pvIsFiller(w));
+        text.split(/[.!?;\n]+/).forEach(sentence => {
+            const segs = [];
+            // «Schal abhaken Mütze abhaken»: nach jedem Verb trennen, wenn davor und danach etwas steht
+            const splitVerbs = s => {
+                const marks = mark(s);
+                for (let i = 0; i < marks.length - 1; i++) {
+                    const a = marks[i], b = marks[i + 1];
+                    if (a.intent === b.intent && hasThing(s.slice(0, a.at)) && hasThing(s.slice(a.end, b.at))) {
+                        return [s.slice(0, a.end), ...splitVerbs(s.slice(a.end))];
+                    }
+                }
+                return [s];
+            };
+            sentence.split(/,|:|\s(?:und|sowie|plus|aber|ausserdem|außerdem)\s/i).flatMap(splitVerbs).forEach(part => {
+                const s = part.trim();
+                if (!s) return;
+                const marks = mark(s);
+                // Ohne Satzzeichen diktiert: zwei verschiedene Absichten im selben Stück → vor dem letzten Artikel trennen
+                const last = marks[marks.length - 1];
+                const other = last && marks.filter(m => m.intent !== last.intent).pop();
+                if (other) {
+                    const mid = s.slice(other.end, last.at);
+                    const cuts = [...mid.matchAll(/\s(?=(die|der|das|den|meine?n?|unsere?n?)\s)/gi)];
+                    const cut = cuts.length ? other.end + cuts[cuts.length - 1].index : (hasThing(mid) ? -1 : other.end);
+                    if (cut > 0 && hasThing(s.slice(0, cut)) && hasThing(s.slice(cut))) {
+                        segs.push({ text: s.slice(0, cut).trim(), intent: other.intent, open: hasThing(s.slice(other.end, cut)) });
+                        segs.push({ text: s.slice(cut).trim(), intent: last.intent, open: hasThing(s.slice(last.end)) });
+                        return;
+                    }
+                }
+                // «muss … abhaken», «sind schon eingepackt»: Erledigt-Wort gewinnt, Streichen gewinnt immer
+                const kind = ['remove', 'done', 'add'].find(k => marks.some(m => m.intent === k)) || '';
+                const intent = kind === 'done' && marks.some(m => /noch nicht|nicht .*gepackt/i.test(s.slice(m.at, m.end))) ? 'add' : kind;
+                segs.push({ text: s, intent, open: !!last && hasThing(s.slice(last.end)) });
+            });
+            segs.forEach((seg, i) => {
+                if (seg.intent) return;
+                const next = segs.slice(i + 1).find(s => s.intent);
+                const prev = segs.slice(0, i).reverse().find(s => s.intent);
+                // Offene Aufzählung («wir brauchen X, Y») gilt weiter, sonst zählt das Verb am Satzende
+                const from = prev && (prev.open || !next || /(?<![\wäöü])auch$/i.test(seg.text)) ? prev : next;
+                seg.guess = from ? from.intent : carry;
+            });
+            segs.forEach(seg => { if (!seg.intent) seg.intent = seg.guess || ''; });
+            const lastSeg = segs[segs.length - 1];
+            if (lastSeg && lastSeg.intent) carry = lastSeg.intent;
+            out.push(...segs);
+        });
+        return out;
+    }
+
+    // Füllwörter vorne und hinten weg, Person erkennen
+    function pvClean(text, people, me) {
+        let words = text.replace(/\s(weil|damit|falls|denn|wenn|sonst|dass)\s.*$/i, '').split(/\s+/)
+            .map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
+        let person = '';
+        const isPerson = w => pvPersonOf(w.replace(/s$/i, ''), people) || pvPersonOf(w, people);
+        const things = words.filter(w => !pvIsFiller(w) && !isPerson(w));
+        if (things.length) {
+            const named = words.filter(w => !pvIsFiller(w) && isPerson(w));
+            if (named.length === 1) {
+                person = isPerson(named[0]);
+                const i = words.indexOf(named[0]);
+                const from = i > 0 && /^(für|von|vom)$/i.test(words[i - 1]) ? i - 1 : i;
+                words.splice(from, i - from + 1);
+            } else if (!named.length && me && people.includes(me) && words.some(w => /^mein(e|en|er|em)?$/i.test(w))) {
+                person = me;
+            }
+        }
+        while (words.length && pvIsFiller(words[0])) words.shift();
+        while (words.length && pvIsFiller(words[words.length - 1])) words.pop();
+        const name = words.join(' ');
+        return { name: name.charAt(0).toUpperCase() + name.slice(1), person };
+    }
+
+    // Wie gut passt das Gesagte zu einem Eintrag? 0 bis 1
+    function pvScore(name, person, item, people) {
+        // Zahlen und Klammerzusätze («2 Mützen», «Kocher (für Tee)») sagt man beim Abhaken selten mit
+        const useful = s => pvWords(s).filter(w => !pvIsFiller(w) && !/^\d+$/.test(w));
+        const said = useful(name);
+        const own = useful(item.text.replace(/\(.*?\)/g, ' '));
+        const itemPeople = people.filter(p => p === item.tag || own.some(w => pvNorm(w) === pvNorm(p)));
+        if (person && itemPeople.length && !itemPeople.includes(person)) return 0;
+        const target = own.filter(w => !people.some(p => pvNorm(p) === pvNorm(w)));
+        if (!said.length || !target.length) return 0;
+        const best = (w, list) => Math.max(0, ...list.map(o => pvWordSim(w, o)));
+        const joined = pvWordSim(said.join(''), target.join(''));
+        const nouns = said.some(w => /^\p{Lu}/u.test(w));
+        let sum = 0, weight = 0;
+        said.forEach(w => { const g = nouns && !/^\p{Lu}/u.test(w) ? 0.35 : 1; weight += g; sum += g * best(w, target); });
+        const cover = sum / weight;
+        const back = target.reduce((s, w) => s + best(w, said), 0) / target.length;
+        const base = Math.max(joined, 0.75 * cover + 0.25 * back);
+        return person && itemPeople.includes(person) ? base + 0.05 : base;
+    }
+
+    const PV_GROUPS = [
+        [/abreise|haus/, /m[uü]ll|k[uü]hlschrank|pflanz|heizung|fenster|abfall|storen|briefkasten|strom/],
+        [/schnee|winter|kleid/, /schnee|schal|handschuh|m[uü]tze|skih|winter|schlitten|thermo/],
+        [/pflege|bad|hygiene|necess/, /zahn|creme|shampoo|duschg|seife|windel|feuchtt|fieber|medi|pflaster|salbe|nuggi|b[uü]rste|deo|sonnenc|rasier|vitamin|tampon|binden|schmink/],
+        [/essen|proviant|snack|k[uü]che/, /snack|brei|trink|flasche|essen|wein|guetsli|brot|k[aä]se|fr[uü]cht|kaffee|tee|schokolade|gl[aä]s|pfanne/],
+        [/spiel|besch[aä]ft|schlaf/, /spiel|buch|b[uü]cher|puzzle|malz|stift|puppe|pl[uü]sch|nachtlicht|lego|teddy/],
+        [/transport|reise|unterwegs/, /kindersitz|wagen|tragi|trage|buggy|vignette/],
+        [/technik|elektro|ger[aä]t/, /ladeger|kabel|handy|kamera|tablet|laptop|akku|kopfh[oö]rer|powerbank/],
+        [/kleid/, /hose|jacke|pulli|pullover|shirt|socke|unterw|unterhos|schuh|pyjama|kleid|rock|g[uü]rtel|bh|bademantel|badehose|finken/]
+    ];
+    function pvGuessCategory(name, person, categories) {
+        const cats = Object.keys(categories), n = pvNorm(name);
+        const own = person && cats.find(c => pvNorm(c) === pvNorm(person));
+        let hit = '', top = 0.79;
+        cats.forEach(c => categories[c].forEach(i => {
+            const s = pvScore(name, '', { text: i.text, tag: '' }, []);
+            if (s > top && (!own || c === own)) { top = s; hit = c; }
+        }));
+        if (hit) return hit;
+        const isWear = PV_GROUPS[PV_GROUPS.length - 1][1].test(n);
+        if (own && isWear) return own;
+        for (const [catRe, wordRe] of PV_GROUPS) {
+            const c = wordRe.test(n) && cats.find(x => catRe.test(pvNorm(x)));
+            if (c) return c;
+        }
+        return own || cats.find(c => /weiteres|sonstig|divers/.test(pvNorm(c))) || 'Weiteres';
+    }
+
+    // Ergebnis: Zeilen { kind: 'check' | 'new', key, on, … } und nicht verwendete Stücke
+    function parsePackVoice(text, active, me) {
+        const cats = active.categories || {};
+        const all = [];
+        Object.keys(cats).forEach(cat => (cats[cat] || []).forEach(item => { if (item && item.text) all.push({ cat, item }); }));
+        const people = [...new Set([...((active.trip && active.trip.people) || []), ...all.map(a => a.item.tag)])]
+            .filter(p => p && !/^alle$/i.test(p));
+        const rows = [], unused = [];
+        const addCheck = (hit, heard, on, why) => {
+            const key = 'c|' + hit.cat + '|' + hit.item.id;
+            const old = rows.find(r => r.key === key);
+            if (old) { if (on && !old.already) { old.on = true; old.why = ''; } return; }
+            rows.push({ kind: 'check', key, cat: hit.cat, id: hit.item.id, text: hit.item.text, tag: hit.item.tag || '', already: !!hit.item.checked, on: on && !hit.item.checked, heard, why });
+        };
+        pvSegments(text).forEach(seg => {
+            const { name, person } = pvClean(seg.text, people, me);
+            if (!name || name.length < 2) return;
+            if (seg.intent === 'remove') { unused.push({ text: name, why: 'Zum Löschen in der Liste auf × tippen' }); return; }
+            const rank = n => all.map(a => ({ ...a, score: pvScore(n, person, a.item, people) })).sort((a, b) => b.score - a.score);
+            const hits = rank(name);
+            // Aufzählung ohne Komma («Mützen Handschuhe»): jedes Hauptwort trifft klar einen anderen Eintrag
+            const nouns = pvWords(name).filter(w => /^\p{Lu}/u.test(w));
+            if (seg.intent === 'done' && nouns.length > 1) {
+                const each = nouns.map(n => rank(n)).map(h => h[0] && h[0].score >= 0.85 && !(h[1] && h[1].score >= h[0].score - 0.06) ? h[0] : null);
+                if (each.every(Boolean) && new Set(each.map(h => h.item)).size === nouns.length) {
+                    each.forEach((h, i) => addCheck(h, nouns[i], true, ''));
+                    return;
+                }
+            }
+            const best = hits[0] ? hits[0].score : 0;
+            if (seg.intent === 'done') {
+                if (best >= 0.5) {
+                    const near = hits.filter(h => h.score >= best - 0.06);
+                    const open = near.filter(h => !h.item.checked);
+                    if (open.length > 1) open.forEach(h => addCheck(h, name, false, 'Welcher Eintrag?'));
+                    else {
+                        const hit = open[0] || near[0];
+                        addCheck(hit, name, hit.score >= 0.74, hit.score >= 0.74 ? '' : 'Unsicher');
+                    }
+                    return;
+                }
+            } else {
+                // Schon auf der Liste? Nur bei praktisch gleichem Wortlaut, «Regenjacke» ist nicht «Winterjacke»
+                const same = hits.find(h => h.score >= 0.88);
+                if (same) { addCheck(same, name, false, seg.intent === 'add' ? 'Steht schon auf der Liste' : 'Steht schon auf der Liste, zum Abhaken antippen'); return; }
+            }
+            const key = 'n|' + pvNorm(name) + '|' + person;
+            if (rows.some(r => r.key === key)) return;
+            const long = pvWords(name).length > 6;
+            rows.push({
+                kind: 'new', key, text: name, tag: person, cat: pvGuessCategory(name, person, cats),
+                packed: seg.intent === 'done', on: seg.intent !== 'done' && !long, heard: name,
+                similar: best >= 0.6 ? hits[0].item.text : ''
+            });
+        });
+        return { rows, unused, people };
+    }
+
+    let packVoiceTrip = '';
+    let packVoiceRows = [];
+    let packVoiceEdits = {};   // Handänderungen bleiben erhalten, wenn weiterdiktiert wird
+    let packVoiceTimer = null;
+
+    function openPackVoice(text) {
+        const keys = Object.keys(appData.packliste.trips || {});
+        if (!keys.length) { showToast('Noch keine Packliste vorhanden', null, 3000); return; }
+        const active = getActivePackliste();
+        const input = document.getElementById('pack-voice-text');
+        if (packVoiceTrip !== appData.packliste.activeTrip) packVoiceEdits = {};
+        packVoiceTrip = appData.packliste.activeTrip;
+        document.getElementById('pack-voice-title').textContent = (active.trip && active.trip.name) || 'Packliste';
+        if (text) input.value = (input.value.trim() ? input.value.trim() + '. ' : '') + text;
+        document.getElementById('pack-voice').hidden = false;
+        document.body.style.overflow = 'hidden';
+        if (!(history.state && history.state.packVoice)) history.pushState({ packVoice: true }, '');
+        fitPackVoice();
+        updatePackVoice();
+        input.focus();
+    }
+    function hidePackVoice() {
+        const sheet = document.getElementById('pack-voice');
+        if (sheet.hidden) return;
+        sheet.hidden = true;
+        document.body.style.overflow = '';
+        const opener = document.getElementById('pack-voice-open');
+        if (opener) opener.focus({ preventScroll: true });
+    }
+    // Der Text bleibt beim Schliessen stehen, bis er übernommen ist
+    function closePackVoice() {
+        hidePackVoice();
+        if (history.state && history.state.packVoice) history.back();
+    }
+    // Fenster über der Tastatur halten, damit «Übernehmen» sichtbar bleibt
+    function fitPackVoice() {
+        const sheet = document.getElementById('pack-voice'), vv = window.visualViewport;
+        if (sheet.hidden || !vv) return;
+        sheet.style.height = vv.height + 'px';
+        sheet.style.top = vv.offsetTop + 'px';
+    }
+
+    function updatePackVoice() {
+        const active = appData.packliste.trips[packVoiceTrip];
+        const box = document.getElementById('pack-voice-preview');
+        if (!active) { packVoiceRows = []; box.innerHTML = ''; updatePackVoiceButton(); return; }
+        const text = document.getElementById('pack-voice-text').value;
+        const { rows, unused, people } = parsePackVoice(text, active, currentUser);
+        packVoiceRows = rows.map(r => ({ ...r, ...(packVoiceEdits[r.key] || {}) }));
+        const cats = Object.keys(active.categories);
+
+        const opts = (list, value, empty) => (empty ? '<option value="">' + empty + '</option>' : '') +
+            list.map(v => '<option value="' + escapeHtml(v) + '"' + (v === value ? ' selected' : '') + '>' + escapeHtml(v) + '</option>').join('');
+        const box1 = (r, i) => '<input type="checkbox" data-i="' + i + '" data-f="on"' + (r.on ? ' checked' : '') + (r.already ? ' disabled' : '') + ' aria-label="' + escapeHtml(r.text) + '">';
+        const checkRow = (r, i) => {
+            const notes = [];
+            if (r.already) notes.push('ist schon abgehakt');
+            else if (r.why) notes.push(r.why);
+            if (pvNorm(r.heard) !== pvNorm(r.text)) notes.push('gehört: «' + r.heard + '»');
+            return '<label class="pack-voice-row">' + box1(r, i) + '<span class="pack-voice-main">' + escapeHtml(r.text) + (r.tag ? ' · ' + escapeHtml(r.tag) : '') +
+                (notes.length ? '<small>' + escapeHtml(notes.join(', ')) + '</small>' : '') + '</span></label>';
+        };
+        const newRow = (r, i) => '<div class="pack-voice-row">' + box1(r, i) + '<div class="pack-voice-main edit">' +
+            '<input type="text" class="add-input" data-i="' + i + '" data-f="text" maxlength="200" aria-label="Gegenstand" value="' + escapeHtml(r.text) + '">' +
+            '<select class="category-select" data-i="' + i + '" data-f="cat" aria-label="Kategorie">' + opts(cats.includes(r.cat) ? cats : cats.concat(r.cat), r.cat) + '</select>' +
+            (people.length ? '<select class="category-select" data-i="' + i + '" data-f="tag" aria-label="Person">' + opts(people, r.tag, 'Person') + '</select>' : '') +
+            (r.similar ? '<small>Ähnlich auf der Liste: «' + escapeHtml(r.similar) + '»</small>' : '') + '</div></div>';
+        const group = (title, pick, draw) => {
+            const html = packVoiceRows.map((r, i) => pick(r) ? draw(r, i) : '').join('');
+            return html ? '<h3 class="pack-voice-group">' + title + '</h3>' + html : '';
+        };
+        box.innerHTML =
+            group('Wird abgehakt', r => r.kind === 'check' && !r.why && !r.already, checkRow) +
+            group('Neu auf die Liste', r => r.kind === 'new' && !r.packed, newRow) +
+            group('Bitte kurz prüfen', r => r.kind === 'check' && (r.why || r.already), checkRow) +
+            group('Eingepackt, aber nicht auf der Liste', r => r.kind === 'new' && r.packed, newRow) +
+            (unused.length ? '<h3 class="pack-voice-group">Wird nicht gelöscht</h3>' + unused.map(u => '<p class="pack-voice-hint">' + escapeHtml(u.text) + ': ' + escapeHtml(u.why) + '</p>').join('') : '') +
+            (text.trim() && !rows.length && !unused.length ? '<p class="pack-voice-hint" style="margin-top:12px;">Noch nichts erkannt.</p>' : '');
+        updatePackVoiceButton();
+    }
+
+    function updatePackVoiceButton() {
+        const on = packVoiceRows.filter(r => r.on);
+        const add = on.filter(r => r.kind === 'new').length, check = on.length - add;
+        const btn = document.getElementById('pack-voice-apply');
+        btn.disabled = !on.length;
+        btn.textContent = on.length ? [check && check + ' abhaken', add && add + ' hinzufügen'].filter(Boolean).join(', ') : 'Übernehmen';
+    }
+
+    function onPackVoiceEdit(e) {
+        const row = packVoiceRows[e.target.dataset.i], field = e.target.dataset.f;
+        if (!row || !field) return;
+        row[field] = field === 'on' ? e.target.checked : e.target.value;
+        packVoiceEdits[row.key] = { ...packVoiceEdits[row.key], [field]: row[field] };
+        updatePackVoiceButton();
+    }
+
+    function applyPackVoice() {
+        // Vor dem ersten Abgleich würde der Stand aus der Cloud die Änderung überschreiben
+        if (dbRef && !firebaseReady) { showToast('Die Liste wird noch geladen. Dein Text bleibt hier, versuch es gleich nochmal.', null, 4000); return; }
+        clearTimeout(packVoiceTimer);
+        const tripKey = packVoiceTrip;
+        const active = appData.packliste.trips[tripKey];
+        if (!active) return;
+        const done = [], added = [], newCats = [];
+        let maxId = 0;
+        Object.values(active.categories).forEach(items => items.forEach(i => { maxId = Math.max(maxId, i.id || 0); }));
+        packVoiceRows.filter(r => r.on).forEach(r => {
+            if (r.kind === 'check') {
+                const item = (active.categories[r.cat] || []).find(i => i.id === r.id && i.text === r.text);
+                if (item && !item.checked) { item.checked = true; done.push({ cat: r.cat, id: r.id, text: r.text }); }
+                return;
+            }
+            const text = r.text.trim(), cat = cleanPacklistCategory(r.cat) || 'Weiteres';
+            if (!text) return;
+            if (!active.categories[cat]) { active.categories[cat] = []; newCats.push(cat); }
+            const item = { id: ++maxId, text, checked: !!r.packed, tag: r.tag || '', note: '' };
+            active.categories[cat].push(item);
+            added.push({ cat, id: item.id, text });
+        });
+        document.getElementById('pack-voice-text').value = '';
+        packVoiceEdits = {};
+        packVoiceRows = [];
+        closePackVoice();
+        if (!done.length && !added.length) { showToast('Nichts geändert', null, 2500); return; }
+        buzz(15);
+        saveData();
+        renderCurrentTab();
+        const parts = [done.length && done.length + ' abgehakt', added.length && added.length + ' hinzugefügt'].filter(Boolean);
+        // Rückgängig nimmt nur die eigenen Änderungen zurück, auch wenn inzwischen synchronisiert wurde
+        showToast(parts.join(', '), () => {
+            const now = appData.packliste.trips[tripKey];
+            if (!now) return;
+            const find = x => (now.categories[x.cat] || []).findIndex(i => i.id === x.id && i.text === x.text);
+            done.forEach(x => { const i = find(x); if (i >= 0) now.categories[x.cat][i].checked = false; });
+            added.forEach(x => { const i = find(x); if (i >= 0) now.categories[x.cat].splice(i, 1); });
+            newCats.forEach(c => { if (now.categories[c] && !now.categories[c].length) delete now.categories[c]; });
+            saveData();
+            renderCurrentTab();
+        }, 10000);
+    }
+
+    document.getElementById('pack-voice-text').addEventListener('input', () => {
+        clearTimeout(packVoiceTimer);
+        packVoiceTimer = setTimeout(updatePackVoice, 250);
+    });
+    document.getElementById('pack-voice-preview').addEventListener('input', onPackVoiceEdit);
+    window.addEventListener('popstate', hidePackVoice);
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !document.getElementById('pack-voice').hidden) closePackVoice();
+    });
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', fitPackVoice);
+        window.visualViewport.addEventListener('scroll', fitPackVoice);
+    }
+
+    // ============================================================
     // REINIGUNG
     // ============================================================
     const frequencyLabels = {
@@ -2497,7 +2982,7 @@
             if (window.scrollY > 0) return;
             // Nicht bei Eingabefeldern / Modals
             if (document.getElementById('password-overlay').style.display !== 'none') return;
-            if (e.target.closest('.swipe-wrapper, .day-chips')) return;
+            if (e.target.closest('.swipe-wrapper, .day-chips, .pack-voice')) return;
             startY = e.touches[0].clientY;
             pulling = true;
             dy = 0;
@@ -2828,6 +3313,7 @@
     }
 
     function toggleVoice() {
+        if (currentTab === 'packliste' && !voiceListening) { openPackVoice(); return; }
         if (!voiceRecognition) {
             showToast('Spracherkennung nicht unterstützt', null, 3000);
             return;
@@ -2861,11 +3347,17 @@
         const lower = text.toLowerCase();
         let target = currentTab;
 
+        // Packliste: zuerst zeigen, was abgehakt und was neu wird
+        if (target === 'packliste' || /\b(packliste|packen|einpacken|eingepackt|kofferpacken)\b/.test(lower)) {
+            switchTab('packliste');
+            openPackVoice(text);
+            return;
+        }
+
         // Keywords als Override
         if (/\b(kauf|einkauf|liste|migros|coop|brot|milch|gemüse|früchte)\b/.test(lower)) target = 'shopping';
         else if (/\b(todo|aufgabe|erinnern|nicht vergess|muss noch)\b/.test(lower)) target = 'todos';
         else if (/\b(putzen|reinig|saugen|wischen)\b/.test(lower)) target = 'reinigung';
-        else if (/\b(packen|kofferpacken)\b/.test(lower)) target = 'packliste';
         else if (target === 'menu' || target === 'dashboard') target = 'shopping'; // Default-Fallback
 
         // Kommas/und-Trennung → mehrere Items
@@ -2895,7 +3387,7 @@
             saveData();
             switchTab(target);
             buzz(15);
-            const labels = { shopping: 'Einkauf', todos: 'Todos', reinigung: 'Reinigung', packliste: 'Packliste' };
+            const labels = { shopping: 'Einkauf', todos: 'Todos', reinigung: 'Reinigung' };
             showToast('✓ ' + added + ' Eintrag/Einträge in ' + (labels[target] || target), null, 2500);
         } else {
             showToast('Konnte nichts erkennen', null, 2500);
