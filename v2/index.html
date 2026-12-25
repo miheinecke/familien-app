@@ -3,6 +3,9 @@
 <html lang="de" data-theme="light">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.europe-west1.firebasedatabase.app; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.europe-west1.firebasedatabase.app wss://*.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://api.anthropic.com https://api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Familie Heinecke 2.0</title>
 
@@ -514,10 +517,12 @@
         .priority-medium, .priority-low { display: none; }
 
         /* ==================== PACKLISTE ==================== */
+        .packlist-trip-tab { max-width: 100%; overflow-wrap: anywhere; }
         .packlist-trip-switcher { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 8px; }
         .packlist-trip-tab { min-height: 44px; min-width: 44px; padding: 0; border: none; border-bottom: 3px solid transparent; background: none; color: var(--text-muted); font-size: 1.0625rem; font-weight: 600; }
         .packlist-trip-tab.active { color: var(--text); border-bottom-color: currentColor; }
         .packlist-trip-card h3 { margin-top: 16px; font-size: 1.75rem; font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+        .packlist-badge, .packlist-cat-header > span:first-child, .packlist-trip-card h3 { min-width: 0; overflow-wrap: anywhere; }
         .packlist-trip-info { display: flex; flex-wrap: wrap; margin-top: 4px; }
         .packlist-badge + .packlist-badge::before { content: ','; margin-right: 5px; }
         .packlist-edit-btn { min-height: 44px; margin-right: 18px; padding: 0; border: none; background: none; color: var(--text); font-size: 1rem; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
@@ -653,9 +658,9 @@
         <div class="password-card">
             <h2>Familie Heinecke</h2>
             <p>Bitte anmelden – du bleibst auf diesem Gerät angemeldet.</p>
-            <input type="email" class="password-input" id="login-email" placeholder="E-Mail" autocomplete="username" inputmode="email" style="letter-spacing:0;" onkeydown="if(event.key==='Enter') document.getElementById('password-input').focus()">
-            <input type="password" class="password-input" id="password-input" placeholder="Passwort" autocomplete="current-password" onkeydown="if(event.key==='Enter') checkPassword()">
-            <div class="password-error" id="password-error">Anmeldung fehlgeschlagen</div>
+            <input type="email" class="password-input" id="login-email" placeholder="E-Mail" aria-label="E-Mail" autocomplete="username" inputmode="email" style="letter-spacing:0;" onkeydown="if(event.key==='Enter') document.getElementById('password-input').focus()">
+            <input type="password" class="password-input" id="password-input" placeholder="Passwort" aria-label="Passwort" autocomplete="current-password" onkeydown="if(event.key==='Enter') checkPassword()">
+            <div class="password-error" id="password-error" role="alert">Anmeldung fehlgeschlagen</div>
             <button class="password-btn" id="login-btn" onclick="checkPassword()">Anmelden</button>
         </div>
     </div>
@@ -697,18 +702,18 @@
     </div>
 
     <!-- ==================== SETTINGS OVERLAY ==================== -->
-    <div class="settings-overlay" id="settings-overlay" onclick="if(event.target===this) closeSettings()">
+    <div class="settings-overlay" id="settings-overlay" role="dialog" aria-modal="true" aria-label="Einstellungen" onclick="if(event.target===this) closeSettings()">
         <div class="settings-card">
             <h2>Einstellungen</h2>
             <p>Hier richtest du die KI-Funktionen ein. API-Key wird nur lokal auf diesem Gerät gespeichert (im Browser, nicht synchronisiert).</p>
 
-            <label>Anthropic API-Key <span class="ai-status" id="ai-status">…</span></label>
+            <label for="api-key-input">Anthropic API-Key <span class="ai-status" id="ai-status">…</span></label>
             <input type="password" id="api-key-input" placeholder="sk-ant-…" autocomplete="off">
             <p style="margin-top:6px;margin-bottom:0;">
                 <a class="ai-link" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Key erstellen auf console.anthropic.com</a>
             </p>
 
-            <label style="margin-top:18px;">Wer bist du?</label>
+            <label for="settings-user" style="margin-top:18px;">Wer bist du?</label>
             <select id="settings-user">
                 <option value="Michèle">Michèle</option>
                 <option value="Alex">Alex</option>
@@ -843,8 +848,8 @@
         <div class="sheet-body">
             <div id="ocr-result"></div>
             <div class="add-form">
-                <input type="text" class="add-input" id="shopping-input" placeholder="Artikel…">
-                <select class="category-select" id="shopping-category">
+                <input type="text" class="add-input" id="shopping-input" aria-label="Artikel" placeholder="Artikel…">
+                <select class="category-select" id="shopping-category" aria-label="Kategorie">
                     <option value="Gemüse">Gemüse</option>
                     <option value="Früchte">Früchte</option>
                     <option value="Milchprodukte">Milchprodukte</option>
@@ -880,8 +885,8 @@
         </div>
         <div class="sheet-body">
             <div class="add-form">
-                <input type="text" class="add-input" id="todo-input" placeholder="Neues Todo...">
-                <select class="assignee-select" id="todo-assignee">
+                <input type="text" class="add-input" id="todo-input" aria-label="Neues Todo" placeholder="Neues Todo...">
+                <select class="assignee-select" id="todo-assignee" aria-label="Zuständig">
                     <option value="beide">Beide</option>
                     <option value="Michèle">Michèle</option>
                     <option value="Alex">Alex</option>
@@ -908,17 +913,17 @@
                 Reinsprechen
             </button>
             <div class="add-form">
-                <input type="text" class="add-input" id="packlist-input" placeholder="Neuer Gegenstand...">
-                <select class="category-select" id="packlist-category"></select>
+                <input type="text" class="add-input" id="packlist-input" aria-label="Neuer Gegenstand" placeholder="Neuer Gegenstand...">
+                <select class="category-select" id="packlist-category" aria-label="Kategorie"></select>
                 <button class="add-btn plus" onclick="addPacklistItem()" aria-label="Hinzufügen">+</button>
             </div>
             <div class="add-form">
-                <input type="text" class="add-input" id="packlist-new-cat" placeholder="Neue Kategorie...">
+                <input type="text" class="add-input" id="packlist-new-cat" aria-label="Neue Kategorie" placeholder="Neue Kategorie...">
                 <button class="add-btn" onclick="addPacklistCategory()">Anlegen</button>
             </div>
             <details class="packlist-import">
                 <summary>Mehrere Einträge einfügen</summary>
-                <textarea class="add-input" id="packlist-import-text" rows="6" placeholder="# Kategorie&#10;- Gegenstand&#10;- Gegenstand @Person"></textarea>
+                <textarea class="add-input" id="packlist-import-text" aria-label="Mehrere Einträge" rows="6" placeholder="# Kategorie&#10;- Gegenstand&#10;- Gegenstand @Person"></textarea>
                 <button class="add-btn" onclick="importPacklistText()">Zur Liste hinzufügen</button>
             </details>
             <div id="packlist-list"></div>
@@ -945,8 +950,8 @@
         </div>
         <div class="sheet-body">
             <div class="add-form">
-                <input type="text" class="add-input" id="cleaning-input" placeholder="Neue Aufgabe...">
-                <select class="category-select" id="cleaning-frequency">
+                <input type="text" class="add-input" id="cleaning-input" aria-label="Neue Aufgabe" placeholder="Neue Aufgabe...">
+                <select class="category-select" id="cleaning-frequency" aria-label="Häufigkeit">
                     <option value="weekly">Wöchentlich</option>
                     <option value="biweekly">Alle 2 Wochen</option>
                     <option value="monthly">Monatlich</option>
@@ -997,15 +1002,15 @@
     </button>
 
     <!-- ==================== TOAST CONTAINER ==================== -->
-    <div class="toast-container" id="toast-container"></div>
+    <div class="toast-container" id="toast-container" role="status" aria-live="polite"></div>
 
     <!-- ==================== CONFETTI CANVAS ==================== -->
     <canvas class="confetti-canvas" id="confetti-canvas"></canvas>
 
-    <!-- ==================== FIREBASE SDK ==================== -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <!-- ==================== FIREBASE SDK 10.12.2 (lokal, keine fremden Skripte) ==================== -->
+    <script src="vendor/firebase-app-compat.js"></script>
+    <script src="vendor/firebase-database-compat.js"></script>
+    <script src="vendor/firebase-auth-compat.js"></script>
 
     <script>
     'use strict';
@@ -1019,10 +1024,11 @@
     const THEME_KEY = 'familieHeineckeThemeV2';
     const SORT_KEY = 'familieHeineckeSortV2';      // saved manual sort orders
     const INSTALL_DISMISS_KEY = 'familieHeineckeInstallDismissedV2';
-    // Shared Firebase-Pfad mit v1: beide Apps lesen/schreiben dieselben Daten.
-    // → v1 läuft weiter, v2 hat sofort aktuelle Daten, keine Migration nötig.
     const FIREBASE_REF = 'familyApp';
     const API_KEY_STORAGE = 'familieHeineckeApiKeyV2';
+    const OUTBOX_KEY = 'familieHeineckeOutboxV2:';    // + TAB_ID: Änderungen, die der Server noch nicht bestätigt hat
+    const DEVICE_KEY = 'familieHeineckeGeraetV2';
+    const TRIP_KEY = 'familieHeineckeReiseV2';        // geöffnete Packliste, bewusst pro Gerät
 
     const FIREBASE_CONFIG = {
         apiKey: "AIzaSyCVzWxj3jj2j4UYVW0t2L2lsYXHVYOk98s",
@@ -1103,9 +1109,17 @@
     }
 
     function logoutFirebase() {
-        if (!confirm('Abmelden? Die Daten bleiben auf dem Gerät, aber ohne Anmeldung wird nichts mehr synchronisiert.')) return;
+        const pending = Object.keys(outbox).length > 0;
+        if (!confirm('Abmelden? Daten und KI-Schlüssel werden von diesem Gerät gelöscht. In der Cloud bleibt alles erhalten.' +
+            (pending ? '\n\nAchtung: Es gibt Änderungen, die noch nicht synchronisiert sind. Sie gehen verloren.' : ''))) return;
         closeSettings();
-        firebase.auth().signOut().catch(err => console.warn('Abmelden fehlgeschlagen:', err));
+        firebase.auth().signOut().then(() => {
+            [STORAGE_KEY, API_KEY_STORAGE, DEVICE_KEY, TRIP_KEY, ...outboxKeys()].forEach(k => localStorage.removeItem(k));
+            location.reload();
+        }).catch(err => {
+            console.warn('Abmelden fehlgeschlagen:', err);
+            showToast('Abmelden hat nicht geklappt, bitte nochmals versuchen');
+        });
     }
 
     function onAuthChanged(user) {
@@ -1154,85 +1168,50 @@
     }
 
     // ============================================================
-    // DEFAULT DATA – identisch zu v1, damit Migration möglich ist
+    // DEFAULT DATA – bewusst leer. Inhalte leben nur in der Datenbank hinter dem Login (Repo ist öffentlich),
+    // und Beispieleinträge hätten dieselben IDs wie echte Einträge.
+    // menuLinks[weekKey][Tag] = { zmittag: 'https://…', znacht: 'https://…' }, parallel zu menu
     // ============================================================
-    const defaultData = {
-        menu: {},
-        // Parallel zum Menü-Text: optionale Rezept-Links pro Mahlzeit.
-        // Struktur: menuLinks[weekKey][Tag] = { zmittag: 'https://…', znacht: 'https://…' }
-        // Bewusst getrennt von menu (Strings), damit v1 unverändert weiterläuft.
-        menuLinks: {},
-        // Listen leben nur in der Datenbank hinter dem Login – hier keine persönlichen Einträge hinterlegen (Repo ist öffentlich)
-        packliste: { trips: {} },
-        shopping: [
-            { id: 1, text: 'Rübeli', category: 'Gemüse', checked: false },
-            { id: 2, text: 'Spinat', category: 'Gemüse', checked: false },
-            { id: 3, text: 'Tomaten', category: 'Gemüse', checked: false },
-            { id: 4, text: 'Zwiebeln', category: 'Gemüse', checked: false },
-            { id: 5, text: 'Äpfel', category: 'Früchte', checked: false },
-            { id: 6, text: 'Poulet', category: 'Fleisch & Fisch', checked: false },
-            { id: 7, text: 'Eier', category: 'Milchprodukte', checked: false },
-            { id: 8, text: 'Milch', category: 'Milchprodukte', checked: false },
-            { id: 9, text: 'Brot', category: 'Brot & Gebäck', checked: false }
-        ],
-        todos: [],
-        reinigung: [
-            { id: 1, text: 'Staubsaugen (alle Räume)', checked: false, frequency: 'weekly', lastDone: '', note: '' },
-            { id: 2, text: 'Böden wischen', checked: false, frequency: 'weekly', lastDone: '', note: '' },
-            { id: 3, text: 'Badezimmer reinigen', checked: false, frequency: 'weekly', lastDone: '', note: '' },
-            { id: 4, text: 'Küche gründlich reinigen', checked: false, frequency: 'weekly', lastDone: '', note: '' },
-            { id: 5, text: 'Staubwischen', checked: false, frequency: 'biweekly', lastDone: '', note: '' },
-            { id: 6, text: 'Betten frisch beziehen', checked: false, frequency: 'biweekly', lastDone: '', note: '' },
-            { id: 7, text: 'Ecken und Ränder der Böden reinigen', checked: false, frequency: 'monthly', lastDone: '', note: 'Dort wo der Staubsauger nicht hinkommt' },
-            { id: 8, text: 'Spinnweben entfernen', checked: false, frequency: 'monthly', lastDone: '', note: 'Ecken, Decken, Keller' },
-            { id: 9, text: 'Kühlschrank auswischen', checked: false, frequency: 'monthly', lastDone: '', note: '' },
-            { id: 10, text: 'Backofen reinigen', checked: false, frequency: 'quarterly', lastDone: '', note: '' },
-            { id: 11, text: 'Abflüsse reinigen', checked: false, frequency: 'quarterly', lastDone: '', note: 'Bad, Küche, Dusche' },
-            { id: 12, text: 'Fenster putzen (innen)', checked: false, frequency: 'quarterly', lastDone: '', note: '' },
-            { id: 13, text: 'Waschmaschine reinigen (Hygienespüler)', checked: false, frequency: 'quarterly', lastDone: '', note: '' },
-            { id: 14, text: 'Wintergarten reinigen', checked: false, frequency: 'biannual', lastDone: '', note: 'Boden, Glasflächen, Möbel' },
-            { id: 15, text: 'Fenster putzen (aussen)', checked: false, frequency: 'biannual', lastDone: '', note: '' },
-            { id: 16, text: 'Matratzen absaugen & lüften', checked: false, frequency: 'biannual', lastDone: '', note: '' },
-            { id: 17, text: 'Vorhänge / Gardinen waschen', checked: false, frequency: 'biannual', lastDone: '', note: '' },
-            { id: 18, text: 'Tiefkühler abtauen', checked: false, frequency: 'biannual', lastDone: '', note: '' },
-            { id: 19, text: 'Dachrinnen kontrollieren / reinigen', checked: false, frequency: 'annual', lastDone: '', note: '' },
-            { id: 20, text: 'Teppiche / Polstermöbel tiefenreinigen', checked: false, frequency: 'annual', lastDone: '', note: '' },
-            { id: 21, text: 'Keller aufräumen & reinigen', checked: false, frequency: 'annual', lastDone: '', note: '' },
-            { id: 22, text: 'Garage / Abstellraum aufräumen', checked: false, frequency: 'annual', lastDone: '', note: '' },
-            { id: 23, text: 'Heizkörper reinigen', checked: false, frequency: 'annual', lastDone: '', note: '' },
-            { id: 24, text: 'Markisen / Storen reinigen', checked: false, frequency: 'annual', lastDone: '', note: '' },
-            { id: 25, text: 'Dunstabzugshaube / Filter reinigen', checked: false, frequency: 'quarterly', lastDone: '', note: '' },
-            { id: 26, text: 'Geschirrspüler reinigen', checked: false, frequency: 'quarterly', lastDone: '', note: '' }
-        ]
-    };
-
-    // Default-Menü für aktuelle + nächste Woche
-    (function() {
-        const weekKey = getWeekKey(0);
-        defaultData.menu[weekKey] = {
-            'Montag': { zmittag: 'Gemüsesuppe mit Brot', znacht: 'Gschwellti mit Käse' },
-            'Dienstag': { zmittag: 'Poulet-Curry mit Reis', znacht: 'Rüeblisalat & Brot' },
-            'Mittwoch': { zmittag: 'Ghackets mit Hörnli', znacht: 'Birchermüesli' },
-            'Donnerstag': { zmittag: 'Lachsfilet mit Kartoffeln', znacht: 'Tomatensuppe' },
-            'Freitag': { zmittag: 'Älplermagronen', znacht: 'Reste-Abend' },
-            'Samstag': { zmittag: 'Züri-Gschnetzelts mit Rösti', znacht: 'Flammkuchen' },
-            'Sonntag': { zmittag: 'Sonntagsbraten mit Ofengemüse', znacht: 'Zopf mit Butter & Konfi' }
-        };
-        const nextWeekKey = getWeekKey(1);
-        defaultData.menu[nextWeekKey] = {
-            'Montag': { zmittag: 'Resten-Gemüsesuppe', znacht: 'Brot & Käse' },
-            'Dienstag': { zmittag: 'Pouletgeschnetzeltes mit Reis', znacht: 'Omeletten' },
-            'Mittwoch': { zmittag: 'Pizza-Toast', znacht: 'Birchermüesli' },
-            'Donnerstag': { zmittag: 'Spaghetti Bolognese', znacht: 'Salatteller' },
-            'Freitag': { zmittag: 'Fischstäbchen & Rübeli', znacht: 'Reste-Abend' },
-            'Samstag': { zmittag: 'Pouletschenkel & Gemüse', znacht: 'Flammkuchen' },
-            'Sonntag': { zmittag: 'Sonntagsbraten', znacht: 'Znacht-Plättli' }
-        };
-    })();
+    const defaultData = { menu: {}, menuLinks: {}, packliste: { trips: {} }, shopping: [], todos: [], reinigung: [] };
 
     // ============================================================
     // DATA INTEGRITY (übernommen aus v1)
     // ============================================================
+    let lastId = 0;
+    // Eindeutige numerische ID, auch wenn zwei Handys gleichzeitig etwas erfassen
+    function newId() {
+        lastId = Math.max(lastId + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000));
+        return lastId;
+    }
+
+    // Reihenfolge: von Hand gesetzte Position, sonst nach ID (= Reihenfolge der Erfassung)
+    const sortKey = i => Number.isFinite(i.pos) ? i.pos : i.id;
+    const withPos = i => Number.isFinite(i.pos) ? { pos: i.pos } : {};
+    const isItem = i => !!i && typeof i === 'object' && !!i.text;
+
+    function fixIds(items) {
+        const seen = new Set();
+        items.forEach(i => {
+            if (!Number.isSafeInteger(i.id) || i.id <= 0 || seen.has(i.id)) i.id = newId();
+            seen.add(i.id);
+        });
+        return items;
+    }
+
+    // Liste aus Array oder Objekt nach ID (Datenbank); IDs stehen in onclick → nur Zahlen, keine doppelten
+    function toItemList(source) {
+        if (!source || typeof source !== 'object') return [];
+        return fixIds(Object.values(source).filter(isItem)).sort((a, b) => sortKey(a) - sortKey(b));
+    }
+
+    // Setzt den Eintrag zwischen seine neuen Nachbarn; gespeichert wird nur diese eine Position
+    function moveItem(list, from, to) {
+        const [moved] = list.splice(from, 1);
+        list.splice(to, 0, moved);
+        const prev = list[to - 1], next = list[to + 1];
+        moved.pos = prev && next ? (sortKey(prev) + sortKey(next)) / 2 : prev ? sortKey(prev) + 1 : sortKey(next) - 1;
+    }
+
     function ensureDataIntegrity() {
         if (!appData || typeof appData !== 'object') {
             appData = JSON.parse(JSON.stringify(defaultData));
@@ -1241,26 +1220,20 @@
         if (!appData.menu || typeof appData.menu !== 'object') appData.menu = {};
         if (!appData.menuLinks || typeof appData.menuLinks !== 'object') appData.menuLinks = {};
 
-        if (!Array.isArray(appData.shopping)) {
-            appData.shopping = appData.shopping && typeof appData.shopping === 'object'
-                ? Object.values(appData.shopping) : [];
-        }
-        if (!Array.isArray(appData.todos)) {
-            appData.todos = appData.todos && typeof appData.todos === 'object'
-                ? Object.values(appData.todos) : [];
-        }
-        appData.todos = appData.todos.filter(t => t && typeof t === 'object' && t.text).map(t => ({
-            id: t.id || Date.now(),
+        appData.todos = toItemList(appData.todos).map(t => ({
+            id: t.id,
             text: t.text,
             checked: !!t.checked,
-            priority: t.priority || 'medium',
-            assignee: t.assignee || 'beide'
+            priority: ['high', 'medium', 'low'].includes(t.priority) ? t.priority : 'medium',
+            assignee: t.assignee || 'beide',
+            ...withPos(t)
         }));
-        appData.shopping = appData.shopping.filter(i => i && typeof i === 'object' && i.text).map(i => ({
-            id: i.id || Date.now(),
+        appData.shopping = toItemList(appData.shopping).map(i => ({
+            id: i.id,
             text: i.text,
             category: i.category || 'Sonstiges',
-            checked: !!i.checked
+            checked: !!i.checked,
+            ...withPos(i)
         }));
 
         if (!appData.packliste || typeof appData.packliste !== 'object') {
@@ -1283,9 +1256,9 @@
         if (appData.packliste.pinnedTrip && !appData.packliste.trips[appData.packliste.pinnedTrip]) {
             delete appData.packliste.pinnedTrip;
         }
-        if (!appData.packliste.activeTrip || !appData.packliste.trips[appData.packliste.activeTrip]) {
-            appData.packliste.activeTrip = Object.keys(appData.packliste.trips)[0] || 'camperreise';
-        }
+        const trips = appData.packliste.trips;
+        appData.packliste.activeTrip = [localStorage.getItem(TRIP_KEY), appData.packliste.activeTrip, appData.packliste.pinnedTrip]
+            .find(key => key && Object.hasOwn(trips, key)) || Object.keys(trips)[0] || 'camperreise';
         // Validate each trip
         Object.keys(appData.packliste.trips).forEach(tripKey => {
             const t = appData.packliste.trips[tripKey];
@@ -1296,24 +1269,18 @@
             if (!t.trip) t.trip = {};
             if (!t.categories || typeof t.categories !== 'object') t.categories = {};
             Object.keys(t.categories).forEach(cat => {
-                const items = t.categories[cat];
-                if (!Array.isArray(items)) {
-                    t.categories[cat] = items && typeof items === 'object' ? Object.values(items) : [];
-                }
+                t.categories[cat] = toItemList(t.categories[cat]);
             });
         });
 
-        if (!Array.isArray(appData.reinigung)) {
-            appData.reinigung = appData.reinigung && typeof appData.reinigung === 'object'
-                ? Object.values(appData.reinigung) : JSON.parse(JSON.stringify(defaultData.reinigung));
-        }
-        appData.reinigung = appData.reinigung.filter(i => i && typeof i === 'object' && i.text).map(i => ({
-            id: i.id || Date.now(),
+        appData.reinigung = toItemList(appData.reinigung).map(i => ({
+            id: i.id,
             text: i.text,
             checked: !!i.checked,
             frequency: i.frequency || 'monthly',
             lastDone: i.lastDone || '',
-            note: i.note || ''
+            note: i.note || '',
+            ...withPos(i)
         }));
     }
 
@@ -1329,18 +1296,165 @@
             appData = JSON.parse(JSON.stringify(defaultData));
         }
         ensureDataIntegrity();
+        cloudState = toCloud(appData);
     }
 
     function saveData() {
         ensureDataIntegrity();
+        storeLocal(STORAGE_KEY, appData);
+        const next = toCloud(appData);
+        const changes = diffCloud(cloudState, next);
+        if (!Object.keys(changes).length) return;
+        cloudState = next;
+        sendSeq++;
+        addToOutbox(changes);
+        if (firebaseReady) sendChanges(changes, sendSeq);
+    }
+
+    function storeLocal(key, value, raw) {
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            localStorage.setItem(key, raw ? value : JSON.stringify(value));
         } catch (e) {
             console.warn('Lokales Speichern fehlgeschlagen:', e);
         }
-        if (firebaseReady && dbRef) {
-            dbRef.set(appData).catch(err => console.warn('Firebase sync fehlgeschlagen:', err));
-        }
+    }
+
+    // ============================================================
+    // ÄNDERUNGEN STATT GANZER BAUM
+    // Gespeichert wird nur, was sich geändert hat, pro Eintrag. So überschreiben
+    // sich zwei Handys nicht, auch wenn eines eine Weile offline war.
+    // Listen liegen in der Datenbank als Objekt { i<ID>: Eintrag }.
+    // ============================================================
+    let cloudState = {};                    // zuletzt bekannter Stand der Datenbank (inkl. eigener Änderungen)
+
+    // Der Puffer gehört dem Tab. Jedes Schreiben setzt im selben Zug _sync/<Tab> = Laufnummer. So erkennt der
+    // nächste Start, was schon angekommen ist, und schreibt es nicht über neuere Änderungen der anderen Person.
+    const DEVICE_ID = localStorage.getItem(DEVICE_KEY) || 'g' + newId().toString(36);
+    const TAB_ID = DEVICE_ID + '_' + newId().toString(36);
+    let sendSeq = 0;
+    let oldMarks = {};                      // erledigte Marken früherer Sitzungen, werden beim nächsten Schreiben entfernt
+    let outbox = {};                        // { 'pfad/im/baum': { value, tab, seq } }, value null = gelöscht
+    loadOutbox();
+
+    function outboxKeys() {
+        return Object.keys(localStorage).filter(k => k.startsWith(OUTBOX_KEY));
+    }
+
+    function loadOutbox() {
+        storeLocal(DEVICE_KEY, DEVICE_ID, true);
+        const keys = outboxKeys().sort();
+        keys.forEach(k => { try { Object.assign(outbox, JSON.parse(localStorage.getItem(k))); } catch (e) {} });
+        storeOutbox();
+        // Nur aufräumen, wenn das Zusammenlegen wirklich gespeichert ist (Speicher kann voll sein)
+        if (localStorage.getItem(OUTBOX_KEY + TAB_ID) || !Object.keys(outbox).length) keys.forEach(k => localStorage.removeItem(k));
+    }
+
+    function storeOutbox() {
+        if (Object.keys(outbox).length) storeLocal(OUTBOX_KEY + TAB_ID, outbox);
+        else localStorage.removeItem(OUTBOX_KEY + TAB_ID);
+    }
+
+    const outboxValues = () => Object.fromEntries(Object.entries(outbox).map(([p, e]) => [p, e.value]));
+
+    const isTree = v => !!v && typeof v === 'object' && !Array.isArray(v);
+
+    function toCloud(data) {
+        const out = JSON.parse(JSON.stringify(data));
+        const byId = list => Object.fromEntries(list.map(i => ['i' + i.id, i]));
+        ['shopping', 'todos', 'reinigung'].forEach(k => { out[k] = byId(out[k]); });
+        Object.values(out.packliste.trips).forEach(t => Object.keys(t.categories).forEach(cat => {
+            // Firebase speichert keine leeren Objekte → Platzhalter, damit leere Kategorien bleiben
+            t.categories[cat] = t.categories[cat].length ? byId(t.categories[cat]) : { leer: true };
+        }));
+        delete out.packliste.activeTrip;
+        return pruneCloud(out);
+    }
+
+    // Altes Format: Array, oder Objekt mit Positionen als Schlüssel (Array mit Lücken)
+    const isOldList = l => !!l && typeof l === 'object' && Object.keys(l).some(k => /^\d+$/.test(k));
+
+    // Bringt alte Listen in die Form { i<ID>: Eintrag }, damit gepufferte Änderungen ihren Eintrag finden
+    function convertOldLists(remote) {
+        let found = false;
+        const convert = (parent, key) => {
+            if (!isOldList(parent[key])) return;
+            found = true;
+            const items = fixIds(Object.values(parent[key]).filter(isItem));
+            if (items.some((i, n) => n && sortKey(i) < sortKey(items[n - 1]))) items.forEach((i, n) => { i.pos = n + 1; });
+            parent[key] = Object.fromEntries(items.map(i => ['i' + i.id, i]));
+        };
+        ['shopping', 'todos', 'reinigung'].forEach(k => convert(remote, k));
+        Object.values((remote.packliste && remote.packliste.trips) || {}).forEach(t => {
+            const cats = t && t.categories;
+            if (cats && typeof cats === 'object') Object.keys(cats).forEach(c => convert(cats, c));
+        });
+        return found;
+    }
+
+    // Entfernt, was Firebase nicht speichert: leere Objekte und ungültige Schlüssel (die blockieren sonst jedes Speichern)
+    function pruneCloud(node) {
+        Object.keys(node).forEach(key => {
+            const v = node[key];
+            if (isTree(v)) pruneCloud(v);
+            const empty = v === null || v === undefined || (typeof v === 'object' && !Object.keys(v).length);
+            if (empty || !key || /[.#$\/\[\]\x00-\x1f\x7f]/.test(key)) delete node[key];
+        });
+        return node;
+    }
+
+    function diffCloud(from, to, path = '', out = {}) {
+        new Set([...Object.keys(from), ...Object.keys(to)]).forEach(key => {
+            const p = path + key, a = from[key], b = to[key];
+            if (b === undefined) out[p] = null;
+            // Auch neue Knoten Feld für Feld: sonst ersetzt die eigene neue Liste die gleichzeitig begonnene der anderen Person
+            else if (isTree(b) && (a === undefined || (a && typeof a === 'object'))) diffCloud(a || {}, b, p + '/', out);
+            else if (JSON.stringify(a) !== JSON.stringify(b)) out[p] = b;
+        });
+        return out;
+    }
+
+    function applyChanges(tree, changes) {
+        Object.keys(changes).forEach(path => {
+            const keys = path.split('/');
+            const last = keys.pop();
+            let node = tree;
+            for (const k of keys) {
+                if (!node[k] || typeof node[k] !== 'object') node[k] = {};
+                node = node[k];
+            }
+            if (changes[path] === null) delete node[last];
+            else node[last] = JSON.parse(JSON.stringify(changes[path]));
+        });
+        return tree;
+    }
+
+    function addToOutbox(changes) {
+        const entry = value => ({ value, tab: TAB_ID, seq: sendSeq });
+        Object.keys(changes).forEach(path => {
+            Object.keys(outbox).forEach(p => { if (p.startsWith(path + '/')) delete outbox[p]; });
+            // Darüber liegt höchstens «gelöscht»: der neue Wert gilt, der Rest wird beim Abgleich neu verglichen
+            Object.keys(outbox).forEach(p => { if (path.startsWith(p + '/')) delete outbox[p]; });
+            outbox[path] = entry(changes[path]);
+        });
+        storeOutbox();
+    }
+
+    function sendChanges(changes, seq) {
+        let sent, failed = false;
+        try { sent = dbRef.update({ ...changes, ...oldMarks, ['_sync/' + TAB_ID]: seq }); } catch (e) { sent = Promise.reject(e); }
+        oldMarks = {};
+        sent.catch(err => {
+            failed = true;
+            console.warn('Firebase sync fehlgeschlagen:', err);
+            showToast('⚠️ Das wurde nicht gespeichert. Bitte nochmals versuchen.', null, 6000);
+            if (firebaseReady) refreshFromCloud();
+        }).then(() => {
+            const settled = e => e.tab === TAB_ID && (failed ? e.seq === seq : e.seq <= seq);
+            Object.keys(outbox).forEach(p => { if (settled(outbox[p])) delete outbox[p]; });
+            storeOutbox();
+            updateSyncStatus();
+        });
+        updateSyncStatus();
     }
 
     // ============================================================
@@ -1374,11 +1488,19 @@
         try {
             dbRef.on('value', snapshot => {
                 const remoteData = snapshot.val();
-                if (remoteData) {
-                    applyRemoteData(remoteData);
-                }
+                const first = !firebaseReady;
+                let oldFormat = false;
+                if (remoteData) oldFormat = applyRemoteData(remoteData);
+                else if (first) cloudState = {};
                 firebaseReady = true;
-                setSyncStatus('online');
+                // Nachsenden, was beim letzten Mal offline liegen blieb; altes Listenformat umstellen
+                if (first) {
+                    const pending = Object.keys(outbox).length > 0;
+                    outbox = {};
+                    if (pending || oldFormat) saveData();
+                    storeOutbox();
+                }
+                updateSyncStatus();
                 // Nach dem ersten Cloud-Sync: prüfen, ob die nächste Woche leer ist,
                 // und ggf. automatisch ein Menü erstellen (einmal pro Sitzung).
                 if (!firstSyncHandled) {
@@ -1387,16 +1509,26 @@
                 }
             }, err => {
                 console.warn('Firebase lesen verweigert:', err);
+                firebaseReady = false;
+                dbAttached = false;
                 setSyncStatus('offline', 'Kein Zugriff');
             });
             db.ref('.info/connected').on('value', snap => {
                 if (!dbAttached) return;
-                setSyncStatus(snap.val() === true ? 'online' : 'offline');
+                dbConnected = snap.val() === true;
+                updateSyncStatus();
             });
         } catch (e) {
             console.warn('Firebase-Listener fehlgeschlagen:', e);
             setSyncStatus('offline', 'Sync-Fehler');
         }
+    }
+
+    let dbConnected = false;
+    function updateSyncStatus() {
+        const waiting = Object.keys(outbox).length > 0;
+        if (!dbConnected || !firebaseReady) setSyncStatus('offline', waiting ? '● Offline – wird nachgesendet' : '');
+        else setSyncStatus('online', waiting ? '● Speichert …' : '');
     }
 
     function setSyncStatus(state, customText) {
@@ -1413,9 +1545,23 @@
     // Cloud-Daten übernehmen, aber Packlisten behalten, die erst auf diesem Gerät liegen
     function applyRemoteData(remote) {
         const local = (appData && appData.packliste) || {};
+        remote = JSON.parse(JSON.stringify(remote));
+        const marks = isTree(remote._sync) ? remote._sync : {};
+        delete remote._sync;
+        cloudState = JSON.parse(JSON.stringify(remote));
+        const oldFormat = convertOldLists(remote);
+        if (!firebaseReady) {
+            Object.keys(outbox).forEach(p => { if (marks[outbox[p].tab] >= outbox[p].seq) delete outbox[p]; });
+            applyChanges(remote, outboxValues());
+            const open = outboxKeys();
+            Object.keys(marks).forEach(tab => {
+                if (tab.startsWith(DEVICE_ID + '_') && tab !== TAB_ID && !open.includes(OUTBOX_KEY + tab)) oldMarks['_sync/' + tab] = null;
+            });
+        }
         appData = remote;
         // Firebase lässt leere Objekte weg; nur das alte Format (trip/categories) migriert ensureDataIntegrity selbst
         if (!remote.packliste) remote.packliste = {};
+        if (local.activeTrip) remote.packliste.activeTrip = local.activeTrip;     // geöffnete Liste bleibt offen
         if (!remote.packliste.trips && !remote.packliste.trip && !remote.packliste.categories) remote.packliste.trips = {};
         if (remote.packliste.trips) {
             Object.keys(local.trips || {}).forEach(key => {
@@ -1423,17 +1569,17 @@
                 remote.packliste.trips[key] = local.trips[key];
                 if (local.pinnedTrip === key && !remote.packliste.pinnedTrip) {
                     remote.packliste.pinnedTrip = key;
-                    remote.packliste.activeTrip = key;
                 }
             });
         }
         ensureDataIntegrity();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        storeLocal(STORAGE_KEY, appData);
         renderCurrentTab();
+        return oldFormat;
     }
 
     function refreshFromCloud() {
-        if (!dbRef) return Promise.resolve();
+        if (!dbRef || !firebaseReady) return Promise.resolve();
         return dbRef.once('value').then(snap => {
             const remote = snap.val();
             if (remote) {
@@ -1613,7 +1759,7 @@
         weatherLoadedAt = Date.now();
         const failed = () => { weatherLoadedAt = previous; };
         navigator.geolocation.getCurrentPosition(pos => {
-            fetch('https://api.open-meteo.com/v1/forecast?latitude=' + pos.coords.latitude + '&longitude=' + pos.coords.longitude + '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto')
+            fetch('https://api.open-meteo.com/v1/forecast?latitude=' + pos.coords.latitude.toFixed(2) + '&longitude=' + pos.coords.longitude.toFixed(2) + '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto')
                 .then(r => r.json())
                 .then(data => renderWeather(data))
                 .catch(e => { failed(); console.log('Weather fetch failed:', e); });
@@ -1671,13 +1817,16 @@
         return '<a class="recipe-link" href="' + escapeHtml(link) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">Rezept bei ' + escapeHtml(label) + '</a>';
     }
 
+    let chosenDay = {};      // bleibt beim Neuzeichnen nach einem Abgleich erhalten
     function renderMenu() {
         const days = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
         const weekKey = getWeekKey(selectedWeek);
         const weekMenu = appData.menu[weekKey] || {};
         const now = new Date();
         const todayIndex = (now.getDay() + 6) % 7;
-        const initialIdx = selectedWeek === 0 ? todayIndex : 0;
+        const dayKey = weekKey + '|' + todayIndex;
+        if (chosenDay.key !== dayKey) chosenDay = { key: dayKey, idx: selectedWeek === 0 ? todayIndex : 0 };
+        const initialIdx = chosenDay.idx;
 
         const monday = new Date(weekKey + 'T12:00:00');
         let chipsHtml = '';
@@ -1695,17 +1844,18 @@
             contentHtml += '<div class="meal-card" style="display:' + (idx === initialIdx ? 'block' : 'none') + '" data-day="' + idx + '">' +
                 '<div class="meal-section">' +
                 '<div class="meal-label">Zmittag</div>' +
-                '<div class="meal-name ' + (meal.zmittag ? '' : 'empty') + '" onclick="editMeal(\'' + day + '\',\'zmittag\',' + selectedWeek + ')">' + escapeHtml(meal.zmittag || 'nicht geplant') + '</div>' +
+                '<div class="meal-name ' + (meal.zmittag ? '' : 'empty') + '" role="button" tabindex="0" onclick="editMeal(\'' + day + '\',\'zmittag\',' + selectedWeek + ')">' + escapeHtml(meal.zmittag || 'nicht geplant') + '</div>' +
                 mealLinkHtml(weekKey, day, 'zmittag') + '</div>' +
                 '<div class="meal-section">' +
                 '<div class="meal-label">Znacht</div>' +
-                '<div class="meal-name ' + (meal.znacht ? '' : 'empty') + '" onclick="editMeal(\'' + day + '\',\'znacht\',' + selectedWeek + ')">' + escapeHtml(meal.znacht || 'nicht geplant') + '</div>' +
+                '<div class="meal-name ' + (meal.znacht ? '' : 'empty') + '" role="button" tabindex="0" onclick="editMeal(\'' + day + '\',\'znacht\',' + selectedWeek + ')">' + escapeHtml(meal.znacht || 'nicht geplant') + '</div>' +
                 mealLinkHtml(weekKey, day, 'znacht') + '</div></div>';
         });
         document.getElementById('menu-content').innerHTML = contentHtml;
     }
 
     function selectDay(idx) {
+        chosenDay.idx = idx;
         document.querySelectorAll('.day-chip').forEach(c => c.classList.remove('active'));
         document.querySelectorAll('.day-chip')[idx].classList.add('active');
         document.querySelectorAll('[data-day]').forEach(c => c.style.display = 'none');
@@ -1717,7 +1867,7 @@
     function editMeal(day, type, week) {
         const weekKey = getWeekKey(week);
         if (!appData.menu[weekKey]) appData.menu[weekKey] = {};
-        if (!appData.menu[weekKey][day]) appData.menu[weekKey][day] = { zmittag: '', znacht: '' };
+        if (!appData.menu[weekKey][day]) appData.menu[weekKey][day] = {};
         const current = appData.menu[weekKey][day][type] || '';
         const newVal = prompt('Bearbeite ' + type + ' für ' + day + ':', current);
         if (newVal !== null) {
@@ -1773,9 +1923,9 @@
                     id: item.id,
                     inner: '<div class="shopping-item">' +
                         '<span class="drag-handle" data-handle>≡</span>' +
-                        '<div class="checkbox ' + (item.checked ? 'checked' : '') + '" onclick="toggleShopping(' + item.id + ')"></div>' +
+                        '<div role="checkbox" tabindex="0" aria-checked="' + !!item.checked + '" aria-label="' + escapeHtml(item.text) + '" class="checkbox ' + (item.checked ? 'checked' : '') + '" onclick="toggleShopping(' + item.id + ')"></div>' +
                         '<div class="item-text ' + (item.checked ? 'checked' : '') + '">' + escapeHtml(item.text) + '</div>' +
-                        '<button class="delete-btn" onclick="deleteShopping(' + item.id + ')">×</button></div>'
+                        '<button class="delete-btn" aria-label="' + escapeHtml(item.text) + ' löschen" onclick="deleteShopping(' + item.id + ')">×</button></div>'
                 });
             });
         });
@@ -1807,7 +1957,7 @@
         const cat = document.getElementById('shopping-category').value;
         const text = input.value.trim();
         if (!text) return;
-        appData.shopping.push({ id: Date.now(), text: text, category: cat, checked: false });
+        appData.shopping.push({ id: newId(), text: text, category: cat, checked: false });
         input.value = '';
         buzz(8);
         saveData();
@@ -1833,8 +1983,7 @@
         const fromIdx = appData.shopping.findIndex(i => i.id === fromId);
         const toIdx = appData.shopping.findIndex(i => i.id === toId);
         if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
-        const [moved] = appData.shopping.splice(fromIdx, 1);
-        appData.shopping.splice(toIdx, 0, moved);
+        moveItem(appData.shopping, fromIdx, toIdx);
         saveData();
         renderShopping();
         buzz(10);
@@ -1887,11 +2036,11 @@
                 id: item.id,
                 inner: '<div class="todo-item">' +
                     '<span class="drag-handle" data-handle>≡</span>' +
-                    '<div class="checkbox ' + (item.checked ? 'checked' : '') + '" onclick="toggleTodo(' + item.id + ')"></div>' +
+                    '<div role="checkbox" tabindex="0" aria-checked="' + !!item.checked + '" aria-label="' + escapeHtml(item.text) + '" class="checkbox ' + (item.checked ? 'checked' : '') + '" onclick="toggleTodo(' + item.id + ')"></div>' +
                     '<div style="flex:1;min-width:0;"><div class="item-text ' + (item.checked ? 'checked' : '') + '">' + escapeHtml(item.text) + '</div></div>' +
                     '<div class="todo-meta"><span class="todo-priority priority-' + item.priority + '">' + (item.priority === 'high' ? 'Hoch' : item.priority === 'medium' ? 'Mittel' : 'Tief') + '</span>' +
                     '<span class="todo-assignee ' + assigneeClass + '">' + escapeHtml(item.assignee) + '</span></div>' +
-                    '<button class="delete-btn" onclick="deleteTodo(' + item.id + ')">×</button></div>'
+                    '<button class="delete-btn" aria-label="' + escapeHtml(item.text) + ' löschen" onclick="deleteTodo(' + item.id + ')">×</button></div>'
             });
         });
 
@@ -1933,7 +2082,7 @@
         const assignee = document.getElementById('todo-assignee').value;
         const text = input.value.trim();
         if (!text) return;
-        appData.todos.push({ id: Date.now(), text: text, checked: false, priority: 'medium', assignee: assignee });
+        appData.todos.push({ id: newId(), text: text, checked: false, priority: 'medium', assignee: assignee });
         input.value = '';
         buzz(8);
         saveData();
@@ -1959,8 +2108,7 @@
         const fromIdx = appData.todos.findIndex(i => i.id === fromId);
         const toIdx = appData.todos.findIndex(i => i.id === toId);
         if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
-        const [moved] = appData.todos.splice(fromIdx, 1);
-        appData.todos.splice(toIdx, 0, moved);
+        moveItem(appData.todos, fromIdx, toIdx);
         saveData();
         renderTodos();
         buzz(10);
@@ -1979,9 +2127,15 @@
         return appData.packliste.trips[key] || { trip: {}, categories: {} };
     }
 
+    function hasPackliste() {
+        if (Object.keys(appData.packliste.trips).length) return true;
+        showToast('Es ist noch keine Packliste geladen. Dein Text bleibt hier.', null, 4000);
+        return false;
+    }
+
     function openDashboardPackliste() {
         const pinned = appData.packliste.pinnedTrip;
-        if (pinned && pinned !== appData.packliste.activeTrip) switchPacklistTrip(pinned);
+        if (pinned && pinned !== appData.packliste.activeTrip) switchPacklistTrip(Object.keys(appData.packliste.trips).indexOf(pinned));
         switchTab('packliste');
     }
 
@@ -1995,17 +2149,20 @@
         renderDashboard();
     }
 
-    function switchPacklistTrip(tripKey) {
+    // In onclick stehen nur Zahlen (Position), nie Texte aus der Datenbank
+    function switchPacklistTrip(tripIndex) {
+        const tripKey = Object.keys(appData.packliste.trips)[tripIndex];
         if (!appData.packliste.trips[tripKey]) return;
         appData.packliste.activeTrip = tripKey;
+        storeLocal(TRIP_KEY, tripKey, true);
         packlistCollapsed = {};
         buzz(8);
-        saveData();
         renderPackliste();
         renderDashboard();
     }
 
-    function togglePacklistCat(cat) {
+    function togglePacklistCat(catIndex) {
+        const cat = Object.keys(getActivePackliste().categories)[catIndex];
         packlistCollapsed[cat] = !packlistCollapsed[cat];
         renderPackliste();
     }
@@ -2025,7 +2182,7 @@
             const fallback = (appData.packliste.trips[tripKey].trip && appData.packliste.trips[tripKey].trip.name) || tripKey;
             const label = '' + (tripLabels[tripKey] || fallback);
             const activeClass = tripKey === appData.packliste.activeTrip ? ' active' : '';
-            switcherHtml += '<button class="packlist-trip-tab' + activeClass + '" onclick="switchPacklistTrip(\'' + tripKey + '\')">' + escapeHtml(label) + '</button>';
+            switcherHtml += '<button class="packlist-trip-tab' + activeClass + '" onclick="switchPacklistTrip(' + Object.keys(appData.packliste.trips).indexOf(tripKey) + ')">' + escapeHtml(label) + '</button>';
         });
         switcherHtml += '</div>';
 
@@ -2050,6 +2207,7 @@
         document.getElementById('packlist-progress-text').textContent = checked + ' von ' + total + ' erledigt';
 
         const catSelect = document.getElementById('packlist-category');
+        const chosen = catSelect.value;
         catSelect.innerHTML = '';
         Object.keys(cats).forEach(cat => {
             const opt = document.createElement('option');
@@ -2057,25 +2215,25 @@
             opt.textContent = cat;
             catSelect.appendChild(opt);
         });
+        if (Object.hasOwn(cats, chosen)) catSelect.value = chosen;
 
         let listHtml = '';
-        Object.keys(cats).forEach(cat => {
+        Object.keys(cats).forEach((cat, catIndex) => {
             const items = cats[cat] || [];
             const catChecked = items.filter(i => i.checked).length;
             const isCollapsed = packlistCollapsed[cat] || false;
             const allDone = items.length > 0 && catChecked === items.length;
             const doneStyle = allDone ? '' : '';
-            const catEsc = cat.replace(/'/g, "\\'");
-            listHtml += '<div class="packlist-cat-header" onclick="togglePacklistCat(\'' + catEsc + '\')"' + doneStyle + '><span><span class="packlist-cat-toggle ' + (isCollapsed ? 'collapsed' : '') + '">▼</span>' + escapeHtml(cat) + '</span><span class="packlist-cat-count">' + catChecked + '/' + items.length + '</span></div>';
+            listHtml += '<div class="packlist-cat-header" role="button" tabindex="0" aria-expanded="' + !isCollapsed + '" onclick="togglePacklistCat(' + catIndex + ')"' + doneStyle + '><span><span class="packlist-cat-toggle ' + (isCollapsed ? 'collapsed' : '') + '">▼</span>' + escapeHtml(cat) + '</span><span class="packlist-cat-count">' + catChecked + '/' + items.length + '</span></div>';
             listHtml += '<div class="packlist-cat-items ' + (isCollapsed ? 'collapsed' : '') + '">';
             items.forEach(item => {
                 const tagClass = item.tag ? 'tag-person-' + (trip.people && trip.people.indexOf(item.tag) >= 0 ? trip.people.indexOf(item.tag) : 'alle') : '';
                 const tagHtml = item.tag ? '<span class="packlist-item-tag ' + tagClass + '">' + escapeHtml(item.tag) + '</span>' : '';
                 listHtml += '<div class="packlist-item">' +
-                    '<div class="checkbox ' + (item.checked ? 'checked' : '') + '" onclick="togglePacklist(' + item.id + ',\'' + catEsc + '\')"></div>' +
+                    '<div role="checkbox" tabindex="0" aria-checked="' + !!item.checked + '" aria-label="' + escapeHtml(item.text) + '" class="checkbox ' + (item.checked ? 'checked' : '') + '" onclick="togglePacklist(' + item.id + ',' + catIndex + ')"></div>' +
                     '<div class="packlist-item-info"><span class="packlist-item-text ' + (item.checked ? 'checked' : '') + '">' + escapeHtml(item.text) + tagHtml + '</span>' +
                     (item.note ? '<div class="packlist-item-tag" style="display:block;margin:0;">' + escapeHtml(item.note) + '</div>' : '') + '</div>' +
-                    '<button class="delete-btn" onclick="deletePacklist(' + item.id + ',\'' + catEsc + '\')">×</button></div>';
+                    '<button class="delete-btn" aria-label="' + escapeHtml(item.text) + ' löschen" onclick="deletePacklist(' + item.id + ',' + catIndex + ')">×</button></div>';
             });
             listHtml += '</div>';
         });
@@ -2085,8 +2243,9 @@
         if (total >= 5 && checked === total) maybeFireConfetti('packlist-done');
     }
 
-    function togglePacklist(id, cat) {
+    function togglePacklist(id, catIndex) {
         const active = getActivePackliste();
+        const cat = Object.keys(active.categories)[catIndex];
         const items = active.categories[cat] || [];
         const item = items.find(i => i.id === id);
         if (item) {
@@ -2105,19 +2264,17 @@
         if (!text || !cat) return;
         const active = getActivePackliste();
         if (!active.categories[cat]) active.categories[cat] = [];
-        let maxId = 0;
-        Object.values(active.categories).forEach(items => {
-            if (Array.isArray(items)) items.forEach(i => { maxId = Math.max(maxId, i.id || 0); });
-        });
-        active.categories[cat].push({ id: maxId + 1, text: text, checked: false, tag: '', note: '' });
+        active.categories[cat].push({ id: newId(), text: text, checked: false, tag: '', note: '' });
         input.value = '';
         buzz(8);
         saveData();
         renderPackliste();
     }
 
-    function deletePacklist(id, cat) {
+    function deletePacklist(id, catIndex) {
         const active = getActivePackliste();
+        const tripKey = appData.packliste.activeTrip;
+        const cat = Object.keys(active.categories)[catIndex];
         if (!active.categories[cat]) return;
         const idx = active.categories[cat].findIndex(i => i.id === id);
         if (idx < 0) return;
@@ -2126,7 +2283,11 @@
         saveData();
         renderPackliste();
         showToast('„' + escapeHtml(snapshot.text) + '" gelöscht', () => {
-            active.categories[cat].splice(idx, 0, snapshot);
+            // Daten können inzwischen neu geladen sein → frisch nachschlagen
+            const trip = appData.packliste.trips[tripKey];
+            if (!trip) return;
+            if (!trip.categories[cat]) trip.categories[cat] = [];
+            trip.categories[cat].splice(idx, 0, snapshot);
             saveData();
             renderPackliste();
         });
@@ -2134,7 +2295,8 @@
 
     // Kategorien sind Firebase-Schlüssel und stehen in onclick-Attributen → heikle Zeichen entfernen
     function cleanPacklistCategory(name) {
-        return name.replace(/[.#$\/\[\]"'`<>&\\\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim();
+        const clean = name.replace(/[.#$\/\[\]"'`<>&\\\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80).trim();
+        return clean in {} ? clean + ' ' + 'Kategorie' : clean;     // z.B. «constructor» gibt es in jedem Objekt schon
     }
 
     // Fügt Text zur offenen Packliste hinzu: «# Kategorie», «- Gegenstand @Person».
@@ -2142,14 +2304,13 @@
     function importPacklistText() {
         const input = document.getElementById('packlist-import-text');
         const active = getActivePackliste();
-        if (!active.trip || !active.categories || !input.value.trim()) return;
+        if (!input.value.trim()) return;
+        if (!hasPackliste()) return;
         const people = active.trip.people || [];
         const keyOf = (text, tag) => text.toLowerCase() + '|' + (tag || '').toLowerCase();
         const known = new Set();
-        let maxId = 0;
         Object.values(active.categories).forEach(items => items.forEach(i => {
             known.add(keyOf(i.text, i.tag));
-            maxId = Math.max(maxId, i.id || 0);
         }));
         let cat = 'Weiteres', added = 0, skipped = 0;
         input.value.split('\n').forEach(raw => {
@@ -2165,7 +2326,7 @@
             if (known.has(key)) { skipped++; return; }
             known.add(key);
             if (!active.categories[cat]) active.categories[cat] = [];
-            active.categories[cat].push({ id: ++maxId, text: text, checked: false, tag: tag, note: '' });
+            active.categories[cat].push({ id: newId(), text: text, checked: false, tag: tag, note: '' });
             added++;
         });
         input.value = '';
@@ -2178,7 +2339,7 @@
     function addPacklistCategory() {
         const input = document.getElementById('packlist-new-cat');
         const cat = cleanPacklistCategory(input.value);
-        if (!cat) return;
+        if (!cat || !hasPackliste()) return;
         const active = getActivePackliste();
         if (!active.categories[cat]) {
             active.categories[cat] = [];
@@ -2192,13 +2353,12 @@
         const active = getActivePackliste();
         const name = prompt('Reisename:', active.trip.name || '');
         if (name === null) return;
-        active.trip.name = name;
         const dest = prompt('Ziel:', active.trip.destination || '');
         if (dest === null) return;
-        active.trip.destination = dest;
         const dur = prompt('Dauer:', active.trip.duration || '');
-        if (dur === null) return;
-        active.trip.duration = dur;
+        if (dur === null || !hasPackliste()) return;
+        // Während der Eingabe kann ein Abgleich gelaufen sein → frisch nachschlagen
+        Object.assign(getActivePackliste().trip, { name, destination: dest, duration: dur });
         saveData();
         renderPackliste();
         renderDashboard();
@@ -2605,8 +2765,6 @@
         const active = appData.packliste.trips[tripKey];
         if (!active) return;
         const done = [], added = [], newCats = [];
-        let maxId = 0;
-        Object.values(active.categories).forEach(items => items.forEach(i => { maxId = Math.max(maxId, i.id || 0); }));
         packVoiceRows.filter(r => r.on).forEach(r => {
             if (r.kind === 'check') {
                 const item = (active.categories[r.cat] || []).find(i => i.id === r.id && i.text === r.text);
@@ -2616,7 +2774,7 @@
             const text = r.text.trim(), cat = cleanPacklistCategory(r.cat) || 'Weiteres';
             if (!text) return;
             if (!active.categories[cat]) { active.categories[cat] = []; newCats.push(cat); }
-            const item = { id: ++maxId, text, checked: !!r.packed, tag: r.tag || '', note: '' };
+            const item = { id: newId(), text, checked: !!r.packed, tag: r.tag || '', note: '' };
             active.categories[cat].push(item);
             added.push({ cat, id: item.id, text });
         });
@@ -2649,7 +2807,9 @@
     document.getElementById('pack-voice-preview').addEventListener('input', onPackVoiceEdit);
     window.addEventListener('popstate', hidePackVoice);
     document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && !document.getElementById('pack-voice').hidden) closePackVoice();
+        if (e.key !== 'Escape') return;
+        if (!document.getElementById('pack-voice').hidden) closePackVoice();
+        else closeSettings();
     });
     if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', fitPackVoice);
@@ -2703,9 +2863,9 @@
                     type: 'cleaning',
                     id: item.id,
                     inner: '<div class="cleaning-item">' +
-                        '<div class="checkbox ' + (item.checked ? 'checked' : '') + '" onclick="toggleCleaning(' + item.id + ')"></div>' +
+                        '<div role="checkbox" tabindex="0" aria-checked="' + !!item.checked + '" aria-label="' + escapeHtml(item.text) + '" class="checkbox ' + (item.checked ? 'checked' : '') + '" onclick="toggleCleaning(' + item.id + ')"></div>' +
                         '<div class="cleaning-item-info"><span class="cleaning-item-text ' + (item.checked ? 'checked' : '') + '">' + escapeHtml(item.text) + '</span>' + noteHtml + lastDoneHtml + '</div>' +
-                        '<button class="delete-btn" onclick="deleteCleaning(' + item.id + ')">×</button></div>'
+                        '<button class="delete-btn" aria-label="' + escapeHtml(item.text) + ' löschen" onclick="deleteCleaning(' + item.id + ')">×</button></div>'
                 });
             });
         });
@@ -2762,8 +2922,7 @@
         const text = input.value.trim();
         if (!text) return;
         if (!Array.isArray(appData.reinigung)) appData.reinigung = [];
-        const maxId = appData.reinigung.reduce((max, i) => Math.max(max, i.id || 0), 0);
-        appData.reinigung.push({ id: maxId + 1, text: text, checked: false, frequency: freq, lastDone: '', note: '' });
+        appData.reinigung.push({ id: newId(), text: text, checked: false, frequency: freq, lastDone: '', note: '' });
         input.value = '';
         buzz(8);
         saveData();
@@ -2950,6 +3109,7 @@
             btn.className = 'toast-action';
             btn.textContent = actionLabel || 'Rückgängig';
             btn.onclick = () => {
+                btn.disabled = true;
                 undoFn();
                 buzz(8);
                 dismiss();
@@ -3015,7 +3175,7 @@
                     refreshing = false;
                     indicator.classList.remove('refreshing', 'visible');
                     indicator.style.transform = '';
-                    showToast('Aktualisiert ✓', null, 1500);
+                    showToast(dbConnected && firebaseReady ? 'Aktualisiert ✓' : 'Keine Verbindung. Du siehst den letzten Stand.', null, 2500);
                 });
             } else {
                 indicator.classList.remove('visible');
@@ -3372,13 +3532,12 @@
             clean = clean.charAt(0).toUpperCase() + clean.slice(1);
 
             if (target === 'shopping') {
-                appData.shopping.push({ id: Date.now() + added, text: clean, category: guessCategory(clean), checked: false });
+                appData.shopping.push({ id: newId(), text: clean, category: guessCategory(clean), checked: false });
             } else if (target === 'todos') {
-                appData.todos.push({ id: Date.now() + added, text: clean, checked: false, priority: 'medium', assignee: currentUser || 'beide' });
+                appData.todos.push({ id: newId(), text: clean, checked: false, priority: 'medium', assignee: currentUser || 'beide' });
             } else if (target === 'reinigung') {
                 if (!Array.isArray(appData.reinigung)) appData.reinigung = [];
-                const maxId = appData.reinigung.reduce((m, i) => Math.max(m, i.id || 0), 0);
-                appData.reinigung.push({ id: maxId + 1 + added, text: clean, checked: false, frequency: 'weekly', lastDone: '', note: '' });
+                appData.reinigung.push({ id: newId(), text: clean, checked: false, frequency: 'weekly', lastDone: '', note: '' });
             }
             added++;
         });
@@ -3424,8 +3583,7 @@
         resultEl.innerHTML = '<div class="ocr-panel"><div class="ocr-loading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3.51-7.13"/><polyline points="21 4 21 12 13 12"/></svg>Foto wird ausgewertet…</div></div>';
 
         try {
-            const base64 = await fileToBase64(file);
-            const mediaType = file.type || 'image/jpeg';
+            const base64 = await photoToBase64(file);
             const response = await callClaude({
                 model: 'claude-sonnet-4-6',
                 maxTokens: 2048,
@@ -3433,7 +3591,7 @@
                 messages: [{
                     role: 'user',
                     content: [
-                        { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
+                        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
                         { type: 'text', text: 'Lies die Artikel aus diesem Bild und gib sie als JSON-Array zurück.' }
                     ]
                 }]
@@ -3470,7 +3628,7 @@
             const text = (document.getElementById('ocr-text-' + i).value || '').trim();
             const cat = document.getElementById('ocr-cat-' + i).value;
             if (!text) continue;
-            appData.shopping.push({ id: Date.now() + added, text: text, category: cat, checked: false });
+            appData.shopping.push({ id: newId(), text: text, category: cat, checked: false });
             added++;
         }
         document.getElementById('ocr-result').innerHTML = '';
@@ -3482,17 +3640,15 @@
         }
     }
 
-    function fileToBase64(file) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => {
-                const result = reader.result;
-                const comma = result.indexOf(',');
-                resolve(comma >= 0 ? result.slice(comma + 1) : result);
-            };
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-        });
+    // Foto neu zeichnen: entfernt Standort und Kameradaten und macht es kleiner
+    async function photoToBase64(file) {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
     }
 
     // ============================================================
@@ -3969,8 +4125,15 @@
         }
     }
 
-    function renderSuggestResult(plan, weekKey) {
+    let suggestPlan = {};   // letzter KI-Vorschlag, nur die sieben Wochentage, nur Text
+    function renderSuggestResult(rawPlan, weekKey) {
         const days = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+        suggestPlan = {};
+        days.forEach(day => {
+            const meal = (rawPlan && rawPlan[day]) || {};
+            suggestPlan[day] = { zmittag: String(meal.zmittag || '').trim(), znacht: String(meal.znacht || '').trim() };
+        });
+        const plan = suggestPlan;
         let html = '<div class="suggest-result"><div class="ocr-panel-title"><span>Wochenplan-Vorschlag</span><span style="font-size:0.9rem;color:var(--text-muted);">Tippe einzeln zum Übernehmen</span></div>';
         days.forEach(day => {
             const meal = plan[day] || {};
@@ -3983,24 +4146,24 @@
                 if (isExisting) {
                     html += '<div class="suggest-meal"><span class="suggest-meal-label">' + label + ' (schon geplant):</span> ' + escapeHtml(isExisting) + '</div>';
                 } else if (proposal) {
-                    const propEsc = proposal.replace(/'/g, "\\'");
                     const noLink = proposal === 'Alex Special' || /^Reste/i.test(proposal);
                     const linkHtml = noLink ? '' : ' <a href="https://www.google.com/search?q=' + encodeURIComponent(proposal + ' Rezept (site:fooby.ch OR site:migusto.migros.ch OR site:swissmilk.ch)') + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Rezept auf Fooby / Migusto / Swissmilk suchen" style="text-decoration:none;opacity:0.55;margin-left:2px;">&#x1F50E;</a>';
-                    html += '<div class="suggest-meal" onclick="applySuggestion(\'' + day + '\',\'' + slot + '\',\'' + propEsc + '\',this)" style="cursor:pointer;padding:6px 8px;border-radius:8px;background:var(--card);transition:background 0.2s;"><span class="suggest-meal-label">' + label + ':</span> ' + escapeHtml(proposal) + linkHtml + ' <span style="color:var(--primary-green);font-weight:700;">＋</span></div>';
+                    html += '<div class="suggest-meal" onclick="applySuggestion(\'' + day + '\',\'' + slot + '\',this)" style="cursor:pointer;padding:6px 8px;border-radius:8px;background:var(--card);transition:background 0.2s;"><span class="suggest-meal-label">' + label + ':</span> ' + escapeHtml(proposal) + linkHtml + ' <span style="color:var(--primary-green);font-weight:700;">＋</span></div>';
                 } else {
                     html += '<div class="suggest-meal"><span class="suggest-meal-label">' + label + ':</span> –</div>';
                 }
             });
             html += '</div>';
         });
-        html += '<div class="ocr-actions"><button class="ghost-btn" onclick="document.getElementById(\'suggest-result\').innerHTML=\'\'">Schliessen</button><button class="add-btn" onclick="applyAllSuggestions()" id="apply-all-btn" data-plan=\'' + JSON.stringify(plan).replace(/'/g, '&#39;') + '\'>Alle übernehmen</button></div></div>';
+        html += '<div class="ocr-actions"><button class="ghost-btn" onclick="document.getElementById(\'suggest-result\').innerHTML=\'\'">Schliessen</button><button class="add-btn" onclick="applyAllSuggestions()" id="apply-all-btn">Alle übernehmen</button></div></div>';
         document.getElementById('suggest-result').innerHTML = html;
     }
 
-    function applySuggestion(day, slot, value, el) {
+    function applySuggestion(day, slot, el) {
+        const value = suggestPlan[day][slot];
         const weekKey = getWeekKey(selectedWeek);
         if (!appData.menu[weekKey]) appData.menu[weekKey] = {};
-        if (!appData.menu[weekKey][day]) appData.menu[weekKey][day] = { zmittag: '', znacht: '' };
+        if (!appData.menu[weekKey][day]) appData.menu[weekKey][day] = {};
         appData.menu[weekKey][day][slot] = value;
         saveData();
         renderMenu();
@@ -4016,12 +4179,12 @@
     function applyAllSuggestions() {
         const btn = document.getElementById('apply-all-btn');
         if (!btn) return;
-        const plan = JSON.parse(btn.dataset.plan.replace(/&#39;/g, "'"));
+        const plan = suggestPlan;
         const weekKey = getWeekKey(selectedWeek);
         if (!appData.menu[weekKey]) appData.menu[weekKey] = {};
         let added = 0;
         Object.keys(plan).forEach(day => {
-            if (!appData.menu[weekKey][day]) appData.menu[weekKey][day] = { zmittag: '', znacht: '' };
+            if (!appData.menu[weekKey][day]) appData.menu[weekKey][day] = {};
             ['zmittag','znacht'].forEach(slot => {
                 const val = (plan[day][slot] || '').trim();
                 const existing = (appData.menu[weekKey][day][slot] || '').trim();
@@ -4047,6 +4210,11 @@
     // deshalb kein Firewall-Problem. Kosten: ~2 Rappen pro Woche.
     // ============================================================
     let autoGenRunning = false;
+
+    // KI-Links nur von den drei Rezeptseiten übernehmen
+    function isRecipeLink(link) {
+        return /^https:\/\/([a-z0-9-]+\.)*(fooby\.ch|migusto\.migros\.ch|swissmilk\.ch)\//i.test(String(link || ''));
+    }
 
     async function generateMenuForWeek(weekOffset) {
         const months = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
@@ -4126,7 +4294,7 @@
             if (!appData.menuLinks[weekKey]) appData.menuLinks[weekKey] = {};
             days.forEach(day => {
                 const p = plan[day] || {};
-                if (!appData.menu[weekKey][day]) appData.menu[weekKey][day] = { zmittag: '', znacht: '' };
+                if (!appData.menu[weekKey][day]) appData.menu[weekKey][day] = {};
                 ['zmittag','znacht'].forEach(slot => {
                     if (!(appData.menu[weekKey][day][slot] || '').trim() && (p[slot] || '').trim()) {
                         appData.menu[weekKey][day][slot] = p[slot].trim();
@@ -4134,13 +4302,13 @@
                 });
                 const l = (links && links[day]) || {};
                 ['zmittag','znacht'].forEach(slot => {
-                    if (l[slot] && /^https?:\/\//i.test(l[slot])) {
+                    if (isRecipeLink(l[slot])) {
                         if (!appData.menuLinks[weekKey][day]) appData.menuLinks[weekKey][day] = {};
                         appData.menuLinks[weekKey][day][slot] = l[slot];
                     }
                 });
             });
-            appData.menu[weekKey].Montag = appData.menu[weekKey].Montag || { zmittag: '', znacht: '' };
+            appData.menu[weekKey].Montag = appData.menu[weekKey].Montag || {};
             appData.menu[weekKey].Montag.znacht = 'Alex Special';
             saveData();
             if (currentTab === 'menu') renderMenu();
@@ -4167,6 +4335,20 @@
             if (!document.hidden && currentTab === 'dashboard') renderDashboard();
         });
     }
+
+    // Häkchen auch mit Tastatur und Screenreader bedienbar
+    document.addEventListener('keydown', e => {
+        if ((e.key === ' ' || e.key === 'Enter') && e.target.matches && e.target.matches('.checkbox, [role="button"]')) {
+            e.preventDefault();
+            const action = e.target.getAttribute('onclick');
+            e.target.click();
+            // Die Liste wird neu gezeichnet → Fokus auf denselben Eintrag zurücksetzen
+            if (action && !e.target.isConnected) {
+                const again = document.querySelector('[onclick="' + CSS.escape(action) + '"]');
+                if (again) again.focus();
+            }
+        }
+    });
 
     // Theme zuerst, damit kein FOUC
     initTheme();
