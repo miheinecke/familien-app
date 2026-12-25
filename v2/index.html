@@ -541,6 +541,18 @@
         #cat-tools-form label { display: block; margin-bottom: 6px; font-weight: 600; }
         #cat-tools-form input { width: 100%; margin-bottom: 8px; }
         #cat-tools-form .ghost-btn { width: 100%; margin-top: 8px; }
+        button.drag-handle { border: none; background: none; padding: 0; }
+        .packlist-item.is-dragged { opacity: 0.35; }
+        .packlist-item.drop-above { box-shadow: inset 0 4px 0 var(--primary-green); }
+        .packlist-item.drop-below { box-shadow: inset 0 -4px 0 var(--primary-green); }
+        .packlist-cat-header.drop-into { box-shadow: inset 0 -4px 0 var(--primary-green); }
+        .pack-ghost { position: fixed; z-index: 120; pointer-events: none; background: var(--card); border: 2.5px solid var(--text); border-radius: 14px; }
+        .pack-move { width: 100%; max-width: 600px; max-height: 85vh; margin: auto auto 0; padding: 0; border: none; overflow-y: auto; overscroll-behavior: contain; background: var(--card); color: var(--text); border-radius: var(--radius) var(--radius) 0 0; }
+        .pack-move::backdrop { background: rgba(0, 0, 0, 0.6); }
+        .pack-move-body { padding: 28px var(--gap) calc(28px + env(safe-area-inset-bottom)); }
+        .pack-move h2 { margin-bottom: 14px; font-size: 1.6rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+        .pack-move-option { display: block; width: 100%; min-height: 52px; padding: 8px 0; border: none; border-top: 1.5px solid var(--border); background: none; color: var(--text); font-size: 1.0625rem; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+        .pack-move .ghost-btn { width: 100%; margin-top: 16px; }
         .packlist-cat-header { min-height: 44px; cursor: pointer; -webkit-user-select: none; user-select: none; }
         .packlist-cat-toggle { display: inline-block; margin-right: 8px; font-size: 0.75em; transition: transform 0.2s; }
         .packlist-cat-toggle.collapsed { transform: rotate(-90deg); }
@@ -772,6 +784,14 @@
     </div>
 
     <!-- Packliste: diktierter Text wird auf dem Gerät ausgewertet und erst nach «Übernehmen» gespeichert -->
+    <dialog class="pack-move" id="pack-move" aria-labelledby="pack-move-title" onclick="if(event.target===this) this.close()">
+        <div class="pack-move-body">
+            <h2 id="pack-move-title"></h2>
+            <div id="pack-move-list"></div>
+            <button class="ghost-btn" onclick="document.getElementById('pack-move').close()">Abbrechen</button>
+        </div>
+    </dialog>
+
     <div class="pack-voice" id="pack-voice" data-tab="packliste" role="dialog" aria-modal="true" aria-labelledby="pack-voice-title" hidden>
         <div class="pack-voice-head">
             <h2 id="pack-voice-title">Packliste</h2>
@@ -959,6 +979,7 @@
                     <button class="ghost-btn" id="cat-tools-delete" onclick="deleteEmptyCats()">Leere Kategorie löschen</button>
                 </div>
             </details>
+            <p class="cat-tools-hint">Verschieben: am Griff ≡ ziehen, oder ihn antippen und die Kategorie wählen.</p>
             <div id="packlist-list"></div>
             <div class="list-footer">
                 <button class="ghost-btn" onclick="resetPackliste()">Alle Häkchen zurücksetzen</button>
@@ -1051,7 +1072,7 @@
     // ============================================================
     // CONSTANTS – v2 nutzt eigene Storage Keys + Firebase Pfad
     // ============================================================
-    const APP_VERSION = 'v2.21.0';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
+    const APP_VERSION = 'v2.22.0';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
     const STORAGE_KEY = 'familieHeineckeAppV2';
     const USER_KEY = 'familieHeineckeUserV2';
     const THEME_KEY = 'familieHeineckeThemeV2';
@@ -1217,6 +1238,14 @@
         return lastId;
     }
 
+    // Neue ID für verschobene Einträge mit kleiner alter ID (die gibt es in mehreren Kategorien).
+    // Fest berechnet: verschieben beide Handys denselben Eintrag, bekommt er auf beiden dieselbe ID.
+    function movedId(cat, id) {
+        let h = 0;
+        for (const c of cat + '|' + id) h = (h * 131 + c.codePointAt(0)) % 999999999989;
+        return 1e12 + 1 + h;
+    }
+
     // Reihenfolge: von Hand gesetzte Position, sonst nach ID (= Reihenfolge der Erfassung)
     const sortKey = i => Number.isFinite(i.pos) ? i.pos : i.id;
     const withPos = i => Number.isFinite(i.pos) ? { pos: i.pos } : {};
@@ -1239,22 +1268,29 @@
 
     // Setzt den Eintrag zwischen seine neuen Nachbarn; gespeichert wird nur diese eine Position
     function moveItem(list, from, to) {
-        const [moved] = list.splice(from, 1);
-        list.splice(to, 0, moved);
-        const prev = list[to - 1], next = list[to + 1];
-        moved.pos = prev && next ? (sortKey(prev) + sortKey(next)) / 2 : prev ? sortKey(prev) + 1 : sortKey(next) - 1;
+        placeItem(list, list.splice(from, 1)[0], to);
+    }
+
+    function placeItem(list, item, at) {
+        list.splice(at, 0, item);
+        const prev = list[at - 1], next = list[at + 1];
+        if (!prev && !next) { delete item.pos; return; }
+        item.pos = prev && next ? (sortKey(prev) + sortKey(next)) / 2 : prev ? sortKey(prev) + 1 : sortKey(next) - 1;
+        // Kein Platz mehr zwischen den Nachbarn (zusammen eingefügte Einträge haben IDs direkt nacheinander): neu nummerieren
+        if (prev && next && !(sortKey(prev) < item.pos && item.pos < sortKey(next))) list.forEach((i, n) => { i.pos = n + 1; });
     }
 
     // Hakt ein Handy offline etwas ab, dessen Kategorie das andere inzwischen umbenannt hat, landet nur
     // { checked } am alten Ort. Das Häkchen gehört dann zum gleichen Eintrag in der neuen Kategorie.
-    // Nur bei IDs aus newId(): kleine alte IDs können in mehreren Kategorien vorkommen.
+    // Kleine alte IDs können in mehreren Kategorien vorkommen, darum dort nur über movedId().
     function rescueTicks(categories) {
         const lists = Object.values(categories).filter(isTree);
-        lists.forEach(list => Object.keys(list).forEach(key => {
-            const rest = list[key];
+        Object.keys(categories).filter(c => isTree(categories[c])).forEach(cat => Object.keys(categories[cat]).forEach(key => {
+            const list = categories[cat], rest = list[key];
             if (!/^i\d+$/.test(key) || !rest || typeof rest !== 'object' || rest.text) return;
-            const homes = lists.filter(l => isItem(l[key]));
-            if (homes.length === 1 && Number(key.slice(1)) > 1e12 && typeof rest.checked === 'boolean') homes[0][key].checked = rest.checked;
+            const id = Number(key.slice(1)), newKey = id > 1e12 ? key : 'i' + movedId(cat, id);
+            const homes = lists.filter(l => isItem(l[newKey]));
+            if (homes.length === 1 && typeof rest.checked === 'boolean') homes[0][newKey].checked = rest.checked;
             delete list[key];
         }));
         Object.keys(categories).forEach(c => { if (isTree(categories[c]) && !Object.keys(categories[c]).length) delete categories[c]; });
@@ -1676,6 +1712,7 @@
     // NAVIGATION
     // ============================================================
     function switchTab(tab) {
+        endPackDrag(false);
         currentTab = tab;
         document.body.dataset.tab = tab;
         document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -2222,6 +2259,8 @@
     }
 
     function renderPackliste() {
+        // Während dem Ziehen nicht neu zeichnen, sonst verschwindet der Griff unter dem Finger
+        if (packDrag && packDrag.handle.isConnected) { packDrag.dirty = true; return; }
         const active = getActivePackliste();
         const trip = active.trip || {};
         const cats = active.categories || {};
@@ -2284,6 +2323,7 @@
                 const tagClass = item.tag ? 'tag-person-' + (trip.people && trip.people.indexOf(item.tag) >= 0 ? trip.people.indexOf(item.tag) : 'alle') : '';
                 const tagHtml = item.tag ? '<span class="packlist-item-tag ' + tagClass + '">' + escapeHtml(item.tag) + '</span>' : '';
                 listHtml += '<div class="packlist-item">' +
+                    '<button class="drag-handle" data-move="' + item.id + '" data-cat="' + catIndex + '" aria-label="' + escapeHtml(item.text) + ' verschieben">≡</button>' +
                     '<div role="checkbox" tabindex="0" aria-checked="' + !!item.checked + '" aria-label="' + escapeHtml(item.text) + '" class="checkbox ' + (item.checked ? 'checked' : '') + '" onclick="togglePacklist(' + item.id + ',' + catIndex + ')"></div>' +
                     '<div class="packlist-item-info"><span class="packlist-item-text ' + (item.checked ? 'checked' : '') + '">' + escapeHtml(item.text) + tagHtml + '</span>' +
                     (item.note ? '<div class="packlist-item-tag" style="display:block;margin:0;">' + escapeHtml(item.note) + '</div>' : '') + '</div>' +
@@ -2346,6 +2386,173 @@
             saveData();
             renderPackliste();
         });
+    }
+
+    // ---------- Einträge verschieben: am Griff ziehen, oder Griff antippen und Kategorie wählen ----------
+    let packDrag = null;        // laufende Berührung am Griff
+    let packDragged = false;    // letzte Berührung war ein Ziehen, kein Antippen
+    let packMove = null;        // Eintrag, für den gerade eine Kategorie gewählt wird
+
+    // Setzt den Eintrag in toCat vor beforeId (sonst ans Ende). Häkchen, Person und Notiz bleiben.
+    // Gibt null zurück, wenn Eintrag oder Kategorie inzwischen weg ist, und false, wenn sich nichts ändert.
+    function movePackItem(tripKey, id, fromCat, toCat, beforeId) {
+        const trip = appData.packliste.trips[tripKey], cats = trip ? trip.categories : {};
+        if (!Object.hasOwn(cats, fromCat) || !Object.hasOwn(cats, toCat)) return null;
+        const from = cats[fromCat], target = cats[toCat], at = from.findIndex(i => i.id === id);
+        if (at < 0) return null;
+        const next = from[at + 1] && from[at + 1].id;
+        if (from === target && (beforeId === id || beforeId === next)) return false;
+        const [item] = from.splice(at, 1);
+        if (from !== target) {
+            if (id < 1e12) item.id = movedId(fromCat, id);
+            if (target.some(i => i.id === item.id)) item.id = newId();
+        }
+        const to = target.findIndex(i => i.id === beforeId);
+        placeItem(target, item, to < 0 ? target.length : to);
+        return { id: item.id, text: item.text, next };
+    }
+
+    function movePackTo(tripKey, id, fromCat, toCat, beforeId) {
+        const done = movePackItem(tripKey, id, fromCat, toCat, beforeId);
+        if (done) { buzz(12); saveData(); }
+        renderPackliste();
+        renderDashboard();
+        if (done === null) showToast('Inzwischen wurde die Liste geändert. Bitte nochmals verschieben.');
+        if (!done || fromCat === toCat) return done;
+        showToast('«' + escapeHtml(done.text) + '» ist jetzt bei «' + escapeHtml(toCat) + '»', () => {
+            const trip = appData.packliste.trips[tripKey];
+            if (!trip) return;
+            const gone = !Object.hasOwn(trip.categories, fromCat);
+            if (gone) trip.categories[fromCat] = [];
+            if (movePackItem(tripKey, done.id, toCat, fromCat, done.next)) saveData();
+            else {
+                if (gone) delete trip.categories[fromCat];
+                showToast('Inzwischen wurde die Liste geändert. Bitte von Hand verschieben.');
+            }
+            renderCurrentTab();
+        });
+        return done;
+    }
+
+    // Wohin fällt der Eintrag auf dieser Höhe? Titel = Anfang der Kategorie, bei zugeklappten das Ende
+    function packSpot(y) {
+        const list = document.getElementById('packlist-list');
+        const headers = [...list.querySelectorAll('.packlist-cat-header')];
+        const marks = [...list.querySelectorAll('.packlist-cat-header, .packlist-cat-items:not(.collapsed) .packlist-item')];
+        const el = marks.filter(m => m.getBoundingClientRect().top <= y).pop() || marks[0];
+        const idOf = row => { const h = row && row.querySelector('[data-move]'); return h ? Number(h.dataset.move) : undefined; };
+        const cat = headers.indexOf(el);
+        if (cat >= 0) {
+            const items = el.nextElementSibling;
+            return { el, mark: 'drop-into', cat, before: items.classList.contains('collapsed') ? undefined : idOf(items.firstElementChild) };
+        }
+        const box = el.getBoundingClientRect(), above = y < box.top + box.height / 2;
+        return { el, mark: above ? 'drop-above' : 'drop-below', cat: Number(el.querySelector('[data-move]').dataset.cat), before: idOf(above ? el : el.nextElementSibling) };
+    }
+
+    function clearPackSpot(d) {
+        if (d.spot) d.spot.el.classList.remove('drop-into', 'drop-above', 'drop-below');
+    }
+
+    // Läuft beim Ziehen in jedem Bild: am Rand scrollen und die Stelle markieren
+    function stepPackDrag() {
+        const d = packDrag;
+        if (!d || !d.ghost) return;
+        const edge = Math.min(150, window.innerHeight / 4);
+        const top = edge - d.y, bottom = d.y - (window.innerHeight - edge);
+        if (top > 0 || bottom > 0) window.scrollBy({ top: top > 0 ? -Math.min(16, 2 + top / 6) : Math.min(16, 2 + bottom / 6), behavior: 'instant' });
+        d.ghost.style.top = (d.y - d.offset) + 'px';
+        clearPackSpot(d);
+        d.spot = packSpot(d.y);
+        d.spot.el.classList.add(d.spot.mark);
+        requestAnimationFrame(stepPackDrag);
+    }
+
+    function endPackDrag(drop) {
+        const d = packDrag;
+        if (!d) return;
+        packDrag = null;
+        clearPackSpot(d);
+        d.row.classList.remove('is-dragged');
+        if (d.ghost) d.ghost.remove();
+        // Über der Kopfzeile oder der Navigation losgelassen = abgebrochen
+        const inside = d.y > document.querySelector('.header').getBoundingClientRect().bottom && d.y < document.querySelector('.bottom-nav').getBoundingClientRect().top;
+        if (drop && inside && d.ghost && d.spot) movePackTo(d.tripKey, d.id, d.cats[d.cat], d.cats[d.spot.cat], d.spot.before);
+        // Erst nach dem click, sonst ist der angetippte Griff schon ersetzt
+        else if (d.dirty) setTimeout(renderPackliste, 0);
+    }
+
+    function setupPackMove() {
+        const list = document.getElementById('packlist-list');
+        const mine = e => packDrag && e.pointerId === packDrag.pointer;
+        list.addEventListener('pointerdown', e => {
+            const handle = e.target.closest('[data-move]');
+            if (!handle || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            endPackDrag(false);     // falls das Ende der letzten Berührung nie ankam
+            const row = handle.closest('.packlist-item');
+            packDragged = false;
+            // Namen merken: während dem Ziehen kann das andere Handy Kategorien ändern
+            packDrag = {
+                handle, row, pointer: e.pointerId, startY: e.clientY, y: e.clientY, offset: e.clientY - row.getBoundingClientRect().top,
+                tripKey: appData.packliste.activeTrip, cats: Object.keys(getActivePackliste().categories),
+                id: Number(handle.dataset.move), cat: Number(handle.dataset.cat), ghost: null, spot: null, dirty: false
+            };
+            try { handle.setPointerCapture(e.pointerId); } catch (err) { endPackDrag(false); }
+        });
+        // App-Wechsel oder Escape mitten im Ziehen: abbrechen
+        document.addEventListener('visibilitychange', () => { if (document.hidden) endPackDrag(false); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') endPackDrag(false); });
+        list.addEventListener('pointermove', e => {
+            if (!mine(e)) return;
+            const d = packDrag;
+            d.y = e.clientY;
+            if (d.ghost || Math.abs(d.y - d.startY) < 6) return;
+            packDragged = true;
+            const box = d.row.getBoundingClientRect();
+            d.ghost = d.row.cloneNode(true);
+            d.ghost.classList.add('pack-ghost');
+            d.ghost.setAttribute('aria-hidden', 'true');
+            d.ghost.style.left = box.left + 'px';
+            d.ghost.style.width = box.width + 'px';
+            document.body.appendChild(d.ghost);
+            d.row.classList.add('is-dragged');
+            buzz(10);
+            stepPackDrag();
+        });
+        list.addEventListener('pointerup', e => {
+            if (!mine(e)) return;
+            packDrag.y = e.clientY;
+            if (packDrag.ghost) { clearPackSpot(packDrag); packDrag.spot = packSpot(e.clientY); }
+            endPackDrag(true);
+        });
+        ['pointercancel', 'lostpointercapture'].forEach(type => list.addEventListener(type, e => { if (mine(e)) endPackDrag(false); }));
+        list.addEventListener('click', e => {
+            const handle = e.target.closest('[data-move]');
+            // e.detail 0 = Tastatur
+            if (handle && !(packDragged && e.detail)) openPackMove(Number(handle.dataset.move), Number(handle.dataset.cat));
+        });
+    }
+
+    function openPackMove(id, catIndex) {
+        const active = getActivePackliste(), cats = Object.keys(active.categories), from = cats[catIndex];
+        const item = (active.categories[from] || []).find(i => i.id === id);
+        if (!item) return;
+        packMove = { tripKey: appData.packliste.activeTrip, id, from, cats };
+        document.getElementById('pack-move-title').textContent = '«' + item.text + '» verschieben';
+        document.getElementById('pack-move-list').innerHTML = cats.map((c, i) => i === catIndex ? '' :
+            '<button class="pack-move-option" onclick="pickPackMove(' + i + ')">' + escapeHtml(c) + '</button>').join('') ||
+            '<p>Es gibt noch keine andere Kategorie.</p>';
+        document.getElementById('pack-move').showModal();
+    }
+
+    function pickPackMove(catIndex) {
+        const m = packMove;
+        document.getElementById('pack-move').close();
+        if (!m) return;
+        packMove = null;
+        const done = movePackTo(m.tripKey, m.id, m.from, m.cats[catIndex]);
+        const handle = done && document.querySelector('#packlist-list [data-move="' + done.id + '"]');
+        if (handle) handle.focus({ preventScroll: true });
     }
 
     // Kategorien sind Firebase-Schlüssel und stehen in onclick-Attributen → heikle Zeichen entfernen
@@ -3511,7 +3718,7 @@
             if (window.scrollY > 0) return;
             // Nicht bei Eingabefeldern / Modals
             if (document.getElementById('password-overlay').style.display !== 'none') return;
-            if (e.target.closest('.swipe-wrapper, .day-chips, .pack-voice')) return;
+            if (e.target.closest('.swipe-wrapper, .day-chips, .pack-voice, .pack-move, .drag-handle')) return;
             startY = e.touches[0].clientY;
             pulling = true;
             dy = 0;
@@ -4710,6 +4917,7 @@
         checkUser();
         switchTab('dashboard');
         setupPullToRefresh();
+        setupPackMove();
         initVoice();
         updateAiStatusBadge();
         // App blieb offen (z.B. über Nacht): Datum und «Heute» beim Zurückkehren auffrischen
