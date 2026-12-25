@@ -711,6 +711,7 @@
     <div class="settings-overlay" id="settings-overlay" role="dialog" aria-modal="true" aria-label="Einstellungen" onclick="if(event.target===this) closeSettings()">
         <div class="settings-card">
             <h2>Einstellungen</h2>
+            <p id="app-version" style="font-weight:700;color:var(--text);"></p>
             <p>Hier richtest du die KI-Funktionen ein. API-Key wird nur lokal auf diesem Gerät gespeichert (im Browser, nicht synchronisiert).</p>
 
             <label for="api-key-input">Anthropic API-Key <span class="ai-status" id="ai-status">…</span></label>
@@ -729,6 +730,10 @@
             <p id="settings-auth" style="margin-bottom:8px;">…</p>
             <button class="ghost-btn" onclick="logoutFirebase()">Abmelden</button>
 
+            <label style="margin-top:18px;">Sicherung</label>
+            <p style="margin-bottom:8px;">Speichert alle Listen und Menüs als Datei auf diesem Gerät.</p>
+            <button class="ghost-btn" onclick="downloadBackup()">Sicherung herunterladen</button>
+
             <div class="settings-row">
                 <button class="ghost-btn" onclick="closeSettings()">Schliessen</button>
                 <button class="add-btn" onclick="saveSettings()">Speichern</button>
@@ -743,7 +748,6 @@
                     Kosten pro Anfrage: ~1-3 Rappen. API-Key wird nur lokal gespeichert.
                 </p>
             </details>
-            <p id="app-version"></p>
         </div>
     </div>
 
@@ -1025,7 +1029,7 @@
     // ============================================================
     // CONSTANTS – v2 nutzt eigene Storage Keys + Firebase Pfad
     // ============================================================
-    const APP_VERSION = 'v2.19.0';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
+    const APP_VERSION = 'v2.20.0';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
     const STORAGE_KEY = 'familieHeineckeAppV2';
     const USER_KEY = 'familieHeineckeUserV2';
     const THEME_KEY = 'familieHeineckeThemeV2';
@@ -3474,6 +3478,18 @@
     // ============================================================
     // SETTINGS PANEL
     // ============================================================
+    // Alle Familiendaten als JSON-Datei, gleiche Form wie in der Datenbank (dort unter familyApp importierbar)
+    function downloadBackup() {
+        if (!firebaseReady || !dbConnected) { showToast('Keine Verbindung. Eine Sicherung geht nur mit aktuellen Daten.', null, 4000); return; }
+        const url = URL.createObjectURL(new Blob([JSON.stringify(toCloud(appData), null, 2)], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'familien-app-sicherung-' + new Date().toLocaleDateString('sv-SE') + '.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        showToast('Sicherung ist in deinen Downloads', null, 4000);
+    }
+
     function openSettings() {
         document.getElementById('api-key-input').value = localStorage.getItem(API_KEY_STORAGE) || '';
         document.getElementById('settings-user').value = currentUser || 'Michèle';
