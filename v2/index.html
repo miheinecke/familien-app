@@ -737,6 +737,7 @@
                     Kosten pro Anfrage: ~1-3 Rappen. API-Key wird nur lokal gespeichert.
                 </p>
             </details>
+            <p id="app-version"></p>
         </div>
     </div>
 
@@ -1018,7 +1019,7 @@
     // ============================================================
     // CONSTANTS – v2 nutzt eigene Storage Keys + Firebase Pfad
     // ============================================================
-    const APP_VERSION = 'v2.0.0';
+    const APP_VERSION = 'v2.18.1';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
     const STORAGE_KEY = 'familieHeineckeAppV2';
     const USER_KEY = 'familieHeineckeUserV2';
     const THEME_KEY = 'familieHeineckeThemeV2';
@@ -3337,6 +3338,7 @@
         document.getElementById('api-key-input').value = localStorage.getItem(API_KEY_STORAGE) || '';
         document.getElementById('settings-user').value = currentUser || 'Michèle';
         updateAiStatusBadge();
+        document.getElementById('app-version').textContent = 'Version ' + APP_VERSION.slice(1);
         document.getElementById('settings-overlay').classList.add('show');
     }
     function closeSettings() {
@@ -4309,7 +4311,7 @@
                 });
             });
             appData.menu[weekKey].Montag = appData.menu[weekKey].Montag || {};
-            appData.menu[weekKey].Montag.znacht = 'Alex Special';
+            if (!(appData.menu[weekKey].Montag.znacht || '').trim() || appData.menu[weekKey].Montag.znacht === plan.Montag.znacht) appData.menu[weekKey].Montag.znacht = 'Alex Special';
             saveData();
             if (currentTab === 'menu') renderMenu();
             if (currentTab === 'dashboard') renderDashboard();
