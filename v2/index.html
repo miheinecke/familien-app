@@ -530,6 +530,17 @@
         .packlist-import summary::-webkit-details-marker { display: none; }
         .packlist-import textarea { width: 100%; margin: 4px 0 8px; resize: vertical; }
         .packlist-import .add-btn { width: 100%; }
+        .cat-tools-hint { margin-bottom: 8px; color: var(--text-muted); }
+        .cat-tools-hint button { min-height: 44px; padding: 0; border: none; background: none; color: var(--text); font-size: 1rem; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-align: left; }
+        .cat-tools-row { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--border); cursor: pointer; }
+        .cat-tools-row input { width: 24px; height: 24px; flex-shrink: 0; accent-color: var(--primary-green); }
+        .cat-tools-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .cat-tools-row small { font-size: 1rem; color: var(--text-muted); }
+        #cat-tools-form[hidden], #cat-tools-form [hidden] { display: none; }
+        #cat-tools-form { margin: 14px 0 24px; }
+        #cat-tools-form label { display: block; margin-bottom: 6px; font-weight: 600; }
+        #cat-tools-form input { width: 100%; margin-bottom: 8px; }
+        #cat-tools-form .ghost-btn { width: 100%; margin-top: 8px; }
         .packlist-cat-header { min-height: 44px; cursor: pointer; -webkit-user-select: none; user-select: none; }
         .packlist-cat-toggle { display: inline-block; margin-right: 8px; font-size: 0.75em; transition: transform 0.2s; }
         .packlist-cat-toggle.collapsed { transform: rotate(-90deg); }
@@ -937,6 +948,17 @@
                 <textarea class="add-input" id="packlist-import-text" aria-label="Mehrere Einträge" rows="6" placeholder="# Kategorie&#10;- Gegenstand&#10;- Gegenstand @Person"></textarea>
                 <button class="add-btn" onclick="importPacklistText()">Zur Liste hinzufügen</button>
             </details>
+            <details class="packlist-import" id="cat-tools">
+                <summary>Kategorien ordnen</summary>
+                <p class="cat-tools-hint" id="cat-tools-hint"></p>
+                <div id="cat-tools-list"></div>
+                <div id="cat-tools-form" hidden>
+                    <label for="cat-tools-name">Neuer Name</label>
+                    <input type="text" class="add-input" id="cat-tools-name" maxlength="80" oninput="catNameTyped = true">
+                    <button class="add-btn" id="cat-tools-apply" onclick="applyCatTools()"></button>
+                    <button class="ghost-btn" id="cat-tools-delete" onclick="deleteEmptyCats()">Leere Kategorie löschen</button>
+                </div>
+            </details>
             <div id="packlist-list"></div>
             <div class="list-footer">
                 <button class="ghost-btn" onclick="resetPackliste()">Alle Häkchen zurücksetzen</button>
@@ -1029,7 +1051,7 @@
     // ============================================================
     // CONSTANTS – v2 nutzt eigene Storage Keys + Firebase Pfad
     // ============================================================
-    const APP_VERSION = 'v2.20.0';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
+    const APP_VERSION = 'v2.21.0';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
     const STORAGE_KEY = 'familieHeineckeAppV2';
     const USER_KEY = 'familieHeineckeUserV2';
     const THEME_KEY = 'familieHeineckeThemeV2';
@@ -1223,6 +1245,21 @@
         moved.pos = prev && next ? (sortKey(prev) + sortKey(next)) / 2 : prev ? sortKey(prev) + 1 : sortKey(next) - 1;
     }
 
+    // Hakt ein Handy offline etwas ab, dessen Kategorie das andere inzwischen umbenannt hat, landet nur
+    // { checked } am alten Ort. Das Häkchen gehört dann zum gleichen Eintrag in der neuen Kategorie.
+    // Nur bei IDs aus newId(): kleine alte IDs können in mehreren Kategorien vorkommen.
+    function rescueTicks(categories) {
+        const lists = Object.values(categories).filter(isTree);
+        lists.forEach(list => Object.keys(list).forEach(key => {
+            const rest = list[key];
+            if (!/^i\d+$/.test(key) || !rest || typeof rest !== 'object' || rest.text) return;
+            const homes = lists.filter(l => isItem(l[key]));
+            if (homes.length === 1 && Number(key.slice(1)) > 1e12 && typeof rest.checked === 'boolean') homes[0][key].checked = rest.checked;
+            delete list[key];
+        }));
+        Object.keys(categories).forEach(c => { if (isTree(categories[c]) && !Object.keys(categories[c]).length) delete categories[c]; });
+    }
+
     function ensureDataIntegrity() {
         if (!appData || typeof appData !== 'object') {
             appData = JSON.parse(JSON.stringify(defaultData));
@@ -1279,6 +1316,7 @@
             }
             if (!t.trip) t.trip = {};
             if (!t.categories || typeof t.categories !== 'object') t.categories = {};
+            rescueTicks(t.categories);
             Object.keys(t.categories).forEach(cat => {
                 t.categories[cat] = toItemList(t.categories[cat]);
             });
@@ -1416,7 +1454,11 @@
     function diffCloud(from, to, path = '', out = {}) {
         new Set([...Object.keys(from), ...Object.keys(to)]).forEach(key => {
             const p = path + key, a = from[key], b = to[key];
-            if (b === undefined) out[p] = null;
+            if (b === undefined) {
+                // Weggefallene Kategorie: nur die bekannten Einträge löschen, nicht was das andere Handy inzwischen erfasst hat
+                if (isTree(a) && /^packliste\/trips\/[^/]+\/categories\/[^/]+$/.test(p)) Object.keys(a).forEach(k => { out[p + '/' + k] = null; });
+                else out[p] = null;
+            }
             // Auch neue Knoten Feld für Feld: sonst ersetzt die eigene neue Liste die gleichzeitig begonnene der anderen Person
             else if (isTree(b) && (a === undefined || (a && typeof a === 'object'))) diffCloud(a || {}, b, p + '/', out);
             else if (JSON.stringify(a) !== JSON.stringify(b)) out[p] = b;
@@ -2167,6 +2209,7 @@
         appData.packliste.activeTrip = tripKey;
         storeLocal(TRIP_KEY, tripKey, true);
         packlistCollapsed = {};
+        catPick.clear();
         buzz(8);
         renderPackliste();
         renderDashboard();
@@ -2250,6 +2293,7 @@
         });
 
         document.getElementById('packlist-list').innerHTML = listHtml;
+        renderCatTools();
 
         if (total >= 5 && checked === total) maybeFireConfetti('packlist-done');
     }
@@ -2327,7 +2371,12 @@
         input.value.split('\n').forEach(raw => {
             const line = raw.trim();
             if (!line) return;
-            if (line[0] === '#') { cat = cleanPacklistCategory(line) || 'Weiteres'; return; }
+            if (line[0] === '#') {
+                cat = cleanPacklistCategory(line) || 'Weiteres';
+                const near = similarCat(cat, active);
+                if (near && near !== cat && confirm('«' + cat + '» gibt es noch nicht, aber «' + near + '».\n\nOK: Einträge bei «' + near + '» einfügen\nAbbrechen: neue Kategorie anlegen')) cat = near;
+                return;
+            }
             let text = line.replace(/^[-*•]\s*/, '').trim();
             let tag = '';
             const m = text.match(/\s@(\S+)$/);
@@ -2352,12 +2401,187 @@
         const cat = cleanPacklistCategory(input.value);
         if (!cat || !hasPackliste()) return;
         const active = getActivePackliste();
+        const near = similarCat(cat, active);
+        if (near && near !== cat && !confirm('Es gibt schon «' + near + '». Trotzdem «' + cat + '» anlegen?')) return;
         if (!active.categories[cat]) {
             active.categories[cat] = [];
             saveData();
             renderPackliste();
             input.value = '';
         }
+    }
+
+    // ---------- Kategorien ordnen: zusammenlegen, umbenennen, leere löschen ----------
+    const catPick = new Set();
+
+    const catWords = name => (pvNorm(name).match(/[a-z0-9]+/g) || []).filter(w => !/^(und|oder|fur|mit|der|die|das)$/.test(w)).map(pvStem);
+
+    // Ähnlich heisst: gemeinsames Wort («Küche» und «Essen und Küche»). «Kleider A» und «Kleider B» pro Person sind Absicht.
+    function catsAlike(a, b, people) {
+        const x = catWords(a), y = catWords(b), names = (people || []).flatMap(catWords);
+        const differ = [...x.filter(w => !y.includes(w)), ...y.filter(w => !x.includes(w))];
+        return x.some(w => y.includes(w)) && !differ.some(w => names.includes(w));
+    }
+
+    function similarCat(cat, active) {
+        const cats = Object.keys(active.categories || {});
+        if (cats.includes(cat)) return cat;
+        // Die Kategorie mit den wenigsten abweichenden Wörtern zuerst
+        const words = catWords(cat);
+        const gap = c => { const w = catWords(c); return w.filter(x => !words.includes(x)).length + words.filter(x => !w.includes(x)).length; };
+        return cats.filter(c => catsAlike(c, cat, active.trip && active.trip.people)).sort((a, b) => gap(a) - gap(b))[0] || '';
+    }
+
+    // Grösste Gruppe ähnlicher Kategorien, auch über eine dritte verbunden
+    function similarCatGroup(active) {
+        const cats = Object.keys(active.categories), people = active.trip && active.trip.people;
+        let best = [];
+        cats.forEach(start => {
+            const group = [start];
+            for (const g of group) cats.forEach(c => { if (!group.includes(c) && catsAlike(g, c, people)) group.push(c); });
+            if (group.length > best.length) best = group;
+        });
+        return best.length > 1 ? cats.filter(c => best.includes(c)) : [];
+    }
+
+    function renderCatTools() {
+        const active = getActivePackliste(), cats = Object.keys(active.categories || {});
+        [...catPick].forEach(c => { if (!cats.includes(c)) catPick.delete(c); });
+        if (!catPick.size) catNameTyped = false;
+        document.getElementById('cat-tools-list').innerHTML = cats.map((c, i) =>
+            '<label class="cat-tools-row"><input type="checkbox" onchange="pickCat(' + i + ')"' + (catPick.has(c) ? ' checked' : '') + '>' +
+            '<span>' + escapeHtml(c) + '</span><small>' + active.categories[c].length + '</small></label>').join('');
+        const alike = similarCatGroup(active);
+        document.getElementById('cat-tools-hint').innerHTML = alike.length && !catPick.size
+            ? '<button onclick="pickSimilarCats()">' + escapeHtml('Ähnliche auswählen: ' + alike.join(', ')) + '</button>'
+            : 'Wähle eine Kategorie zum Umbenennen oder mehrere zum Zusammenlegen.';
+        document.getElementById('cat-tools-form').hidden = !catPick.size;
+        document.getElementById('cat-tools-apply').textContent = catPick.size > 1 ? catPick.size + ' Kategorien zusammenlegen' : 'Umbenennen';
+        const del = document.getElementById('cat-tools-delete');
+        del.hidden = ![...catPick].every(c => !active.categories[c].length);
+        del.textContent = catPick.size > 1 ? 'Leere Kategorien löschen' : 'Leere Kategorie löschen';
+    }
+
+    // Vorschlag für den Namen: die ausgewählte Kategorie mit den meisten Einträgen
+    let catNameTyped = false;       // Von Hand Getipptes nicht überschreiben
+    function suggestCatName() {
+        if (catNameTyped && catPick.size) return;
+        catNameTyped = false;
+        const cats = getActivePackliste().categories;
+        const name = [...catPick].sort((a, b) => cats[b].length - cats[a].length || catWords(b).length - catWords(a).length)[0] || '';
+        document.getElementById('cat-tools-name').value = name;
+    }
+
+    function pickCat(catIndex) {
+        const cat = Object.keys(getActivePackliste().categories)[catIndex];
+        if (!cat) return;
+        if (!catPick.delete(cat)) catPick.add(cat);
+        suggestCatName();
+        renderCatTools();
+        const box = document.querySelectorAll('#cat-tools-list input')[catIndex];
+        if (box) box.focus({ preventScroll: true });
+    }
+
+    function pickSimilarCats() {
+        similarCatGroup(getActivePackliste()).forEach(c => catPick.add(c));
+        suggestCatName();
+        renderCatTools();
+    }
+
+    // Verschiebt alle Einträge der Quellen nach target. Häkchen, Personen und Notizen bleiben.
+    // Gleicher Eintrag (Text, Person, Notiz) in verschiedenen Kategorien kommt nur einmal vor und gilt als gepackt, wenn einer davon gepackt war.
+    // Gibt zurück, was für «Rückgängig» nötig ist.
+    function mergeCats(cats, sources, target) {
+        const keyOf = i => pvNorm(i.text).trim() + '|' + pvNorm(i.tag || '') + '|' + pvNorm(i.note || '').trim();
+        const created = !Object.hasOwn(cats, target);
+        if (created) cats[target] = [];
+        const known = new Map(cats[target].map(i => [keyOf(i), i]));
+        const ids = new Set(cats[target].map(i => i.id));
+        const moved = [], doubles = [], from = sources.filter(c => c !== target);
+        from.forEach(cat => {
+            const fresh = [];
+            cats[cat].forEach(item => {
+                const twin = known.get(keyOf(item));
+                if (twin) {
+                    doubles.push({ cat, item: { ...item }, twin: twin.id, ticked: !!item.checked && !twin.checked });
+                    if (item.checked) twin.checked = true;
+                    return;
+                }
+                fresh.push(item);
+                if (ids.has(item.id)) item.id = newId();
+                ids.add(item.id);
+                cats[target].push(item);
+                moved.push({ cat, id: item.id });
+            });
+            // Erst jetzt: Doppeltes innerhalb derselben Kategorie ist Absicht
+            fresh.forEach(item => known.set(keyOf(item), item));
+            delete cats[cat];
+        });
+        return { target, created, from, moved, doubles };
+    }
+
+    // Nimmt den jetzigen Zustand der Einträge zurück, damit inzwischen gesetzte Häkchen bleiben
+    function unmergeCats(cats, done) {
+        const list = cats[done.target] || [];
+        done.from.forEach(c => { if (!cats[c]) cats[c] = []; });
+        done.doubles.forEach(d => {
+            const twin = list.find(i => i.id === d.twin);
+            if (!twin) return;
+            if (d.ticked) twin.checked = false;
+            cats[d.cat].push({ ...d.item, id: newId() });
+        });
+        done.moved.forEach(m => {
+            const at = list.findIndex(i => i.id === m.id);
+            if (at >= 0) cats[m.cat].push(list.splice(at, 1)[0]);
+        });
+        if (done.created && !list.length) delete cats[done.target];
+    }
+
+    function applyCatTools() {
+        const tripKey = appData.packliste.activeTrip;
+        const cats = getActivePackliste().categories, sources = [...catPick].filter(c => cats[c]);
+        const target = cleanPacklistCategory(document.getElementById('cat-tools-name').value);
+        if (!sources.length) return;
+        if (!target) { showToast('Bitte gib einen Namen ein', null, 3000); return; }
+        if (sources.length === 1 && sources[0] === target) { showToast('Der Name ist gleich geblieben', null, 3000); return; }
+        // Umbenennen auf einen vorhandenen Namen wäre ein Zusammenlegen: nur mit Ja
+        if (Object.hasOwn(cats, target) && !sources.includes(target) &&
+            !confirm('«' + target + '» gibt es schon. Die Einträge dorthin verschieben?')) return;
+        const done = mergeCats(cats, sources, target);
+        finishCatTools();
+        const text = sources.length > 1 ? sources.length + ' Kategorien zusammengelegt' : 'Heisst jetzt «' + escapeHtml(target) + '»';
+        showToast(text + (done.doubles.length ? ', ' + (done.doubles.length > 1 ? done.doubles.length + ' doppelte Einträge' : '1 doppelter Eintrag') + ' entfernt' : ''), () => {
+            const trip = appData.packliste.trips[tripKey];
+            if (!trip) return;
+            if (!trip.categories[done.target]) { showToast('Inzwischen wurde die Kategorie nochmals geändert. Bitte von Hand ordnen.', null, 5000); return; }
+            unmergeCats(trip.categories, done);
+            saveData();
+            renderCurrentTab();
+        }, 10000);
+    }
+
+    function deleteEmptyCats() {
+        const cats = getActivePackliste().categories, names = [...catPick].filter(c => cats[c] && !cats[c].length);
+        const tripKey = appData.packliste.activeTrip;
+        if (!names.length) return;
+        names.forEach(c => delete cats[c]);
+        finishCatTools();
+        showToast(names.length > 1 ? names.length + ' leere Kategorien gelöscht' : '«' + escapeHtml(names[0]) + '» gelöscht', () => {
+            const trip = appData.packliste.trips[tripKey];
+            if (!trip) return;
+            names.forEach(c => { if (!trip.categories[c]) trip.categories[c] = []; });
+            saveData();
+            renderCurrentTab();
+        });
+    }
+
+    function finishCatTools() {
+        catPick.clear();
+        catNameTyped = false;
+        buzz(12);
+        saveData();
+        renderPackliste();
+        renderDashboard();
     }
 
     function editTripInfo() {
