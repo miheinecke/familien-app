@@ -559,6 +559,12 @@
         .pack-voice-main.edit .add-input { flex: 1 1 100%; min-width: 0; }
         .pack-voice-main.edit select { flex: 1 1 40%; min-width: 0; min-height: 46px; padding: 0 10px; border: 1px solid var(--text-muted); border-radius: 12px; background: var(--card); color: var(--text); font-size: 1rem; }
         .pack-voice-head .ghost-btn { color: var(--ink); border-color: var(--ink); flex-shrink: 0; }
+        .pack-voice-main.edit small { flex: 1 1 100%; }
+        .pack-voice-main.edit .pack-voice-meta { flex: 1 1 0; min-width: 0; align-self: center; }
+        .pack-voice-link { min-height: 44px; padding: 0 10px; border: none; background: none; color: var(--text); font-size: 0.95rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+        .pack-voice-cut { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+        .pack-voice-cut span { overflow-wrap: anywhere; min-width: 0; }
+        .pack-voice-cut button { min-width: 44px; min-height: 44px; border: 2px dashed var(--text-muted); border-radius: 12px; background: var(--card-alt); color: var(--text); font-weight: 700; }
         .pack-voice-foot { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
         .pack-voice-foot .add-btn { width: 100%; }
         .pack-voice-foot .add-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
@@ -757,7 +763,7 @@
             <button class="ghost-btn" onclick="closePackVoice()">Schliessen</button>
         </div>
         <div class="pack-voice-body">
-            <p class="pack-voice-hint" id="pack-voice-hint">Tippe ins Feld und dann auf das Mikrofon deiner Handytastatur. Sag einfach, was eingepackt ist und was noch mitmuss.</p>
+            <p class="pack-voice-hint" id="pack-voice-hint">Tippe ins Feld und dann auf das Mikrofon deiner Handytastatur. Sag, was eingepackt ist und was noch mitmuss, oder zähl einfach alles auf. Unter «Ändern» kannst du Einträge trennen, verbinden und einteilen.</p>
             <textarea class="add-input" id="pack-voice-text" rows="4" maxlength="5000" aria-label="Diktierter Text" aria-describedby="pack-voice-hint" placeholder="Die Zahnbürsten sind eingepackt. Wir brauchen noch ein Buch und Snacks."></textarea>
             <div id="pack-voice-preview" aria-live="polite"></div>
             <p class="pack-voice-hint" style="margin-top:16px;">Die App wertet den Text nur auf diesem Gerät aus. Das Umwandeln von Sprache in Text macht deine Tastatur. Je nach Einstellung schickt sie den Ton an ihren Anbieter, zum Beispiel Google.</p>
@@ -1019,7 +1025,7 @@
     // ============================================================
     // CONSTANTS – v2 nutzt eigene Storage Keys + Firebase Pfad
     // ============================================================
-    const APP_VERSION = 'v2.18.1';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
+    const APP_VERSION = 'v2.19.0';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
     const STORAGE_KEY = 'familieHeineckeAppV2';
     const USER_KEY = 'familieHeineckeUserV2';
     const THEME_KEY = 'familieHeineckeThemeV2';
@@ -2388,7 +2394,8 @@
         'alle alles beide ganz fertig bereit parat drin dabei mit rein rauf drauf auf in im ins zum zur für von vom an am bei aus zu da hier dort was wo wie ' +
         'liste packliste koffer tasche auto gepackt eingepackt verpackt verstaut abgehakt abhaken erledigt packen einpacken mitnehmen mitgenommen mitkommen mitmuss mitmüssen ' +
         'hinzufügen hinzu aufschreiben schreib schreibe notieren notier setz setze tu vergessen vergesst vergiss nicht nichts fehlt fehlen fehlte neu neue neues ' +
-        'mein meine meinen meiner meinem unser unsere unseren unserer sein seine seinen ihre ihren deine dein nämlich übrigens einfach irgendwie nochmal wieder sonst weiter weiteres streichen gestrichen löschen gelöscht entfernen rausnehmen weg').split(' '));
+        'mein meine meinen meiner meinem unser unsere unseren unserer sein seine seinen ihre ihren deine dein nämlich übrigens einfach irgendwie nochmal wieder sonst weiter weiteres streichen gestrichen löschen gelöscht entfernen rausnehmen weg ' +
+        'sprechen reden check liegt liegen steht stehen hängt hängen unten oben allgemein allgemeine allgemeiner allgemeines').split(' '));
     const PV_REMOVE = /(brauch\S*( wir| ich| es| man)?( doch)?( gar)? (nicht|kein\S*)|nicht mehr nötig|nicht mitnehmen|\b(streich\S*|gestrichen|lösch\S*|gelöscht|entfern\S*|rausnehmen|kann weg|können weg)(?![\wäöü]))/gi;
     const PV_NOTYET = /\b(noch nicht|noch nichts|nicht) (\S+ )?(ein|ver)?gepackt(?![\wäöü])|\b(ein)?gepackt (ist|sind|habe?n?) (\S+ )?noch nicht(?![\wäöü])/gi;
     const PV_DONE = /(?<![\wäöü])(eingepackt|gepackt|verpackt|verstaut|abgehakt|abhaken|hak\S* ab|erledigt|parat|schon drin|schon dabei|(ist|sind) (jetzt |bereits )?(drin|dabei)|im (koffer|auto)|in der tasche|(hab|habe|haben) (ich|wir) (schon|bereits)|(schon|bereits) bereit)(?![\wäöü])/gi;
@@ -2492,7 +2499,7 @@
                 }
                 return [s];
             };
-            sentence.split(/,|:|\s(?:und|sowie|plus|aber|ausserdem|außerdem)\s/i).flatMap(splitVerbs).forEach(part => {
+            sentence.split(/,|:|\s(?:und|oder|sowie|plus|aber|ausserdem|außerdem)\s/i).flatMap(splitVerbs).forEach(part => {
                 const s = part.trim();
                 if (!s) return;
                 const marks = mark(s);
@@ -2530,6 +2537,69 @@
         return out;
     }
 
+    // Aufzählung ohne Satzzeichen («das Fass das Blech mit dem Rost Chips aus dem Keller Brot») in einzelne Dinge trennen.
+    // Ergebnis: [{ text, place }]. isPair(a, b) sagt, ob zwei Wörter zusammen einen bestehenden Eintrag meinen.
+    const PV_PLACE = /^(tiefkühler|tiefkühltruhe|gefrierfach|gefrierschrank|gefriertruhe|kühlschrank|keller|wintergarten|eingangsbereich|eingang|garage|estrich|dachboden|küche|bad|badezimmer|schlafzimmer|kinderzimmer|wohnzimmer|esszimmer|stube|büro|gang|flur|korridor|schrank|kleiderschrank|küchenschrank|wandschrank|regal|gestell|vorratsschrank|vorratskammer|reduit|waschküche|balkon|terrasse|gartenhaus|schopf)$/i;
+    const PV_PREP = /^(mit|für|fürs|ohne|aus|im|in|ins|auf|von|vom|zum|zur|unter|neben|bei|beim|am|an|gegen|hinter)$/i;
+    const PV_ARTICLE = /^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|mein|meine|meinen|meinem|meiner|unser|unsere|unseren|unserem|unserer)$/i;
+    const PV_COUNT = /^(\d+|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|zwölf|paar)$/i;
+    const PV_UNIT = /^(glas|gläser|glace|packung|päckli|pack|flasche|flaschen|dose|dosen|büchse|sack|säckli|set|becher|beutel|box|schachtel|tube)$/i;
+    // «Tasche mit den Spielen» ist ein Ding, «in der Tasche» nicht
+    function pvIsBag(words, i) {
+        return /^(tasche|koffer)$/i.test(words[i]) && /^(mit|für|fürs)$/i.test(words[i + 1] || '');
+    }
+    function pvSplitList(text, isPair) {
+        if (/\s(dass|weil|wenn|ob)\s/i.test(text)) return [{ text, place: '' }];
+        const words = text.split(/\s+/).map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
+        while (words.length && pvIsFiller(words[0]) && !pvIsBag(words, 0) && !PV_ARTICLE.test(words[0]) && !PV_PREP.test(words[0])) words.shift();
+        while (words.length && pvIsFiller(words[words.length - 1])) words.pop();
+        const bags = words.filter((w, i) => pvIsBag(words, i));
+        const isThing = w => (!pvIsFiller(w) || bags.includes(w)) && !PV_PREP.test(w) && !PV_ARTICLE.test(w) && !PV_COUNT.test(w);
+        const things = words.filter(isThing).length;
+        const talk = words.filter(w => pvIsFiller(w) && !/^(unten|oben|allgemein)/i.test(w) && !PV_PREP.test(w) && !PV_ARTICLE.test(w)).length;
+        // Ganze Sätze («wir müssen daran denken, dass …») nicht zerhacken
+        const isList = things >= 4 && talk <= things / 3;
+        const out = [];
+        let cur = [], hasThing = false, afterPrep = false, waiting = '', lastPlace = '';
+        const flush = place => {
+            if (hasThing) out.push({ text: cur.join(' '), place: place || waiting });
+            else if (place && !out.length) waiting = place;    // «aus dem Keller Wein»: Ort steht vor dem Ding
+            if (hasThing) waiting = '';
+            cur = []; hasThing = false; afterPrep = false;
+        };
+        for (let i = 0; i < words.length; i++) {
+            const w = words[i], prev = words[i - 1] || '';
+            if (PV_PREP.test(w)) {
+                let j = i + 1;
+                while (j < words.length && (PV_ARTICLE.test(words[j]) || /^(obere|untere|grosse|große|kleine)[nmrs]?$/i.test(words[j]))) j++;
+                if (j < words.length && PV_PLACE.test(words[j])) { flush(words[j]); lastPlace = words[j].toLowerCase(); i = j; continue; }
+                cur.push(w);
+                // Zum Vorwort gehören Artikel, Eigenschaftswörter und genau ein Hauptwort
+                while (i + 1 < words.length && PV_ARTICLE.test(words[i + 1])) cur.push(words[++i]);
+                if (PV_ARTICLE.test(words[i])) while (i + 2 < words.length && /^\p{Ll}+(en|er|es|e)$/u.test(words[i + 1]) && isThing(words[i + 1]) && isThing(words[i + 2])) cur.push(words[++i]);
+                if (i + 1 < words.length && !PV_PREP.test(words[i + 1])) { cur.push(words[++i]); hasThing = hasThing || isThing(words[i]); afterPrep = true; }
+                continue;
+            }
+            if (PV_ARTICLE.test(w) || PV_COUNT.test(w)) {
+                // «Socken der Kinder» bleibt ausserhalb von Aufzählungen zusammen
+                if (hasThing && (isList || !/^(der|des)$/i.test(w))) flush('');
+                cur.push(w);
+                // «das kleine Fass»: Eigenschaftswort gehört zum nächsten Wort
+                while (i + 2 < words.length && /^\p{Ll}+(en|er|es|e)$/u.test(words[i + 1]) && isThing(words[i + 1]) && isThing(words[i + 2])) cur.push(words[++i]);
+                continue;
+            }
+            if (!isThing(w)) { cur.push(w); continue; }
+            // «aus dem Keller … Keller»: derselbe Ort nochmals genannt
+            if (isList && !hasThing && w.toLowerCase() === lastPlace) { lastPlace = ''; cur = []; continue; }
+            if (isList && hasThing && !(isThing(prev) && !afterPrep && (PV_UNIT.test(w) || isPair(prev, w)))) flush('');
+            cur.push(w); hasThing = true;
+        }
+        flush('');
+        // Häufiger Hörfehler: Glace aus dem Tiefkühler
+        out.forEach(o => { if (/^(tiefk|gefrier)/i.test(o.place)) o.text = o.text.replace(/(^|\s)(klasse|gla(s|ss|sse))$/i, '$1Glace'); });
+        return out;
+    }
+
     // Füllwörter vorne und hinten weg, Person erkennen
     function pvClean(text, people, me) {
         let words = text.replace(/\s(weil|damit|falls|denn|wenn|sonst|dass)\s.*$/i, '').split(/\s+/)
@@ -2548,9 +2618,9 @@
                 person = me;
             }
         }
-        while (words.length && pvIsFiller(words[0])) words.shift();
+        while (words.length && pvIsFiller(words[0]) && !pvIsBag(words, 0)) words.shift();
         while (words.length && pvIsFiller(words[words.length - 1])) words.pop();
-        const name = words.join(' ');
+        const name = words.join(' ').replace(/ß/g, 'ss');
         return { name: name.charAt(0).toUpperCase() + name.slice(1), person };
     }
 
@@ -2579,7 +2649,7 @@
         [/abreise|haus/, /m[uü]ll|k[uü]hlschrank|pflanz|heizung|fenster|abfall|storen|briefkasten|strom/],
         [/schnee|winter|kleid/, /schnee|schal|handschuh|m[uü]tze|skih|winter|schlitten|thermo/],
         [/pflege|bad|hygiene|necess/, /zahn|creme|shampoo|duschg|seife|windel|feuchtt|fieber|medi|pflaster|salbe|nuggi|b[uü]rste|deo|sonnenc|rasier|vitamin|tampon|binden|schmink/],
-        [/essen|proviant|snack|k[uü]che/, /snack|brei|trink|flasche|essen|wein|guetsli|brot|k[aä]se|fr[uü]cht|kaffee|tee|schokolade|gl[aä]s|pfanne/],
+        [/essen|proviant|snack|k[uü]che/, /snack|brei|trink|flasche|essen|wein|guetsli|brot|k[aä]se|fr[uü]cht|kaffee|tee|schokolade|gl[aä]s|pfanne|glace|fleisch|wurst|schinken|chips|z[oö]pf|sosse|sauce|gem[uü]se|kohl|lauch|zucker|mehl|kuvert|bier|sirup|n[uü]ss|backform|silikonform/],
         [/spiel|besch[aä]ft|schlaf/, /spiel|buch|b[uü]cher|puzzle|malz|stift|puppe|pl[uü]sch|nachtlicht|lego|teddy/],
         [/transport|reise|unterwegs/, /kindersitz|wagen|tragi|trage|buggy|vignette/],
         [/technik|elektro|ger[aä]t/, /ladeger|kabel|handy|kamera|tablet|laptop|akku|kopfh[oö]rer|powerbank/],
@@ -2617,7 +2687,15 @@
             if (old) { if (on && !old.already) { old.on = true; old.why = ''; } return; }
             rows.push({ kind: 'check', key, cat: hit.cat, id: hit.item.id, text: hit.item.text, tag: hit.item.tag || '', already: !!hit.item.checked, on: on && !hit.item.checked, heard, why });
         };
-        pvSegments(text).forEach(seg => {
+        // Zwei gesagte Wörter gehören zusammen, wenn ein Eintrag beide enthält («Pasta Topf» ↔ «Pasta-Topf»)
+        const listWords = all.map(a => pvWords(a.item.text));
+        const isPair = (a, b) => listWords.some(ws => ws.some(w => pvWordSim(a, w) >= 0.8) && ws.some(w => pvWordSim(b, w) >= 0.8));
+        const pieces = pvSegments(text).flatMap(seg => {
+            if (seg.intent === 'remove') return [seg];
+            const parts = pvSplitList(seg.text, isPair);
+            return parts.map(x => ({ intent: seg.intent, text: x.text, place: x.place, heard: parts.length === 1 ? seg.text : x.text }));
+        });
+        pieces.forEach(seg => {
             const { name, person } = pvClean(seg.text, people, me);
             if (!name || name.length < 2) return;
             if (seg.intent === 'remove') { unused.push({ text: name, why: 'Zum Löschen in der Liste auf × tippen' }); return; }
@@ -2651,9 +2729,9 @@
             }
             const key = 'n|' + pvNorm(name) + '|' + person;
             if (rows.some(r => r.key === key)) return;
-            const long = pvWords(name).length > 6;
+            const long = pvWords(name).length > 7;
             rows.push({
-                kind: 'new', key, text: name, tag: person, cat: pvGuessCategory(name, person, cats),
+                kind: 'new', key, text: name + (seg.place ? ' (' + seg.place.charAt(0).toUpperCase() + seg.place.slice(1) + ')' : ''), tag: person, cat: pvGuessCategory(name, person, cats),
                 packed: seg.intent === 'done', on: seg.intent !== 'done' && !long, heard: name,
                 similar: best >= 0.6 ? hits[0].item.text : ''
             });
@@ -2709,7 +2787,15 @@
         if (!active) { packVoiceRows = []; box.innerHTML = ''; updatePackVoiceButton(); return; }
         const text = document.getElementById('pack-voice-text').value;
         const { rows, unused, people } = parsePackVoice(text, active, currentUser);
-        packVoiceRows = rows.map(r => ({ ...r, ...(packVoiceEdits[r.key] || {}) }));
+        if (!text.trim()) packVoiceEdits = {};
+        packVoiceRows = [];
+        // Getrennte Teile (after) folgen ihrem Eintrag, verbundene (joined) verschwinden, solange ihr Ziel noch da ist
+        const place = r => {
+            const row = { ...r, ...(packVoiceEdits[r.key] || {}) };
+            if (!(row.joined && packVoiceRows.some(x => x.key === row.joined))) packVoiceRows.push(row);
+            (row.after || []).forEach(place);
+        };
+        rows.forEach(place);
         const cats = Object.keys(active.categories);
 
         const opts = (list, value, empty) => (empty ? '<option value="">' + empty + '</option>' : '') +
@@ -2723,11 +2809,27 @@
             return '<label class="pack-voice-row">' + box1(r, i) + '<span class="pack-voice-main">' + escapeHtml(r.text) + (r.tag ? ' · ' + escapeHtml(r.tag) : '') +
                 (notes.length ? '<small>' + escapeHtml(notes.join(', ')) + '</small>' : '') + '</span></label>';
         };
-        const newRow = (r, i) => '<div class="pack-voice-row">' + box1(r, i) + '<div class="pack-voice-main edit">' +
-            '<input type="text" class="add-input" data-i="' + i + '" data-f="text" maxlength="200" aria-label="Gegenstand" value="' + escapeHtml(r.text) + '">' +
-            '<select class="category-select" data-i="' + i + '" data-f="cat" aria-label="Kategorie">' + opts(cats.includes(r.cat) ? cats : cats.concat(r.cat), r.cat) + '</select>' +
-            (people.length ? '<select class="category-select" data-i="' + i + '" data-f="tag" aria-label="Person">' + opts(people, r.tag, 'Person') + '</select>' : '') +
-            (r.similar ? '<small>Ähnlich auf der Liste: «' + escapeHtml(r.similar) + '»</small>' : '') + '</div></div>';
+        const btn = (i, act, label, more) => '<button type="button" class="pack-voice-link" data-i="' + i + '" data-act="' + act + '"' + (more || '') + '>' + label + '</button>';
+        const newRow = (r, i) => {
+            const words = r.text.trim().split(/\s+/).filter(Boolean);
+            const prev = pvRowAbove(i);
+            let more = '';
+            if (r.mode === 'split') {
+                more = '<small>Tippe auf die Stelle, wo getrennt werden soll.</small><div class="pack-voice-cut">' + words.map((w, n) =>
+                    (n ? '<button type="button" data-i="' + i + '" data-act="cut" data-n="' + n + '" aria-label="' + escapeHtml('Zwischen ' + words[n - 1] + ' und ' + w + ' trennen') + '">|</button>' : '') +
+                    '<span>' + escapeHtml(w) + '</span>').join('') + '</div>' + btn(i, 'edit', 'Fertig');
+            } else if (r.mode === 'edit') {
+                more = '<select data-i="' + i + '" data-f="cat" aria-label="Kategorie">' + opts(cats.includes(r.cat) ? cats : cats.concat(r.cat), r.cat) + '</select>' +
+                    (people.length ? '<select data-i="' + i + '" data-f="tag" aria-label="Person">' + opts(people, r.tag, 'Person') + '</select>' : '') +
+                    (words.length > 1 ? btn(i, 'split', 'Trennen') : '') +
+                    (prev >= 0 ? btn(i, 'join', 'Mit oberem verbinden') : '') + btn(i, 'close', 'Fertig');
+            } else {
+                more = '<small class="pack-voice-meta">' + escapeHtml(r.cat + (r.tag ? ' · ' + r.tag : '')) + '</small>' + btn(i, 'edit', 'Ändern', ' aria-label="' + escapeHtml(r.text + ' ändern') + '"');
+            }
+            return '<div class="pack-voice-row">' + box1(r, i) + '<div class="pack-voice-main edit">' +
+                '<input type="text" class="add-input" data-i="' + i + '" data-f="text" maxlength="200" aria-label="Gegenstand" value="' + escapeHtml(r.text) + '">' +
+                (r.similar ? '<small>Ähnlich auf der Liste: «' + escapeHtml(r.similar) + '»</small>' : '') + more + '</div></div>';
+        };
         const group = (title, pick, draw) => {
             const html = packVoiceRows.map((r, i) => pick(r) ? draw(r, i) : '').join('');
             return html ? '<h3 class="pack-voice-group">' + title + '</h3>' + html : '';
@@ -2748,6 +2850,43 @@
         const btn = document.getElementById('pack-voice-apply');
         btn.disabled = !on.length;
         btn.textContent = on.length ? [check && check + ' abhaken', add && add + ' hinzufügen'].filter(Boolean).join(', ') : 'Übernehmen';
+    }
+
+    // Nächster neuer Eintrag weiter oben in derselben Gruppe, -1 wenn keiner
+    function pvRowAbove(i) {
+        const r = packVoiceRows[i];
+        for (let k = i - 1; k >= 0; k--) if (packVoiceRows[k].kind === 'new' && !!packVoiceRows[k].packed === !!r.packed) return k;
+        return -1;
+    }
+    // Trennen und verbinden. Alles landet in packVoiceEdits, damit es beim Weiterdiktieren erhalten bleibt.
+    function onPackVoiceAction(e) {
+        const el = e.target.closest('[data-act]');
+        if (!el) return;
+        const i = Number(el.dataset.i), row = packVoiceRows[i], act = el.dataset.act;
+        if (!row) return;
+        const edit = (key, change) => { packVoiceEdits[key] = { ...packVoiceEdits[key], ...change }; };
+        let focusKey = row.key;
+        if (act === 'cut') {
+            const words = row.text.trim().split(/\s+/), n = Number(el.dataset.n);
+            const active = appData.packliste.trips[packVoiceTrip];
+            const big = t => t.charAt(0).toUpperCase() + t.slice(1);
+            const rest = big(words.slice(n).join(' '));
+            // Eindeutig bleiben, auch wenn derselbe Eintrag mehrmals getrennt wird
+            const part = { kind: 'new', key: row.key + '#' + newId(), text: rest, tag: row.tag, cat: pvGuessCategory(rest, row.tag, active.categories), packed: row.packed, on: row.on, heard: rest, similar: '' };
+            edit(row.key, { text: big(words.slice(0, n).join(' ')), similar: '', mode: '', after: [part, ...(row.after || [])] });
+        } else if (act === 'join') {
+            const up = packVoiceRows[pvRowAbove(i)];
+            if (!up) return;
+            edit(up.key, { text: (up.text.trim() + ' ' + row.text.trim()).slice(0, 200), on: up.on || row.on, similar: '' });
+            edit(row.key, { joined: up.key });
+            focusKey = up.key;
+        } else {
+            edit(row.key, { mode: act === 'close' ? '' : act });
+        }
+        updatePackVoice();
+        const at = packVoiceRows.findIndex(r => r.key === focusKey);
+        const next = document.querySelector('#pack-voice-preview button[data-i="' + at + '"]');
+        if (next) next.focus({ preventScroll: true });
     }
 
     function onPackVoiceEdit(e) {
@@ -2806,6 +2945,7 @@
         packVoiceTimer = setTimeout(updatePackVoice, 250);
     });
     document.getElementById('pack-voice-preview').addEventListener('input', onPackVoiceEdit);
+    document.getElementById('pack-voice-preview').addEventListener('click', onPackVoiceAction);
     window.addEventListener('popstate', hidePackVoice);
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
