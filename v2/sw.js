@@ -2,7 +2,7 @@
 // Cache-First für App-Shell, Network-First für Firebase / Wetter / Fonts.
 // Bei jedem Deployment CACHE_VERSION hochzählen → erzwingt frischen Cache.
 
-const CACHE_VERSION = 'v2.16.0';
+const CACHE_VERSION = 'v2.17.0';
 const SHELL_CACHE = `heinecke-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `heinecke-runtime-${CACHE_VERSION}`;
 
@@ -11,6 +11,7 @@ const SHELL_ASSETS = [
     './',
     './index.html',
     './manifest.webmanifest',
+    './fonts/familjen-grotesk-latin.woff2',
     './icons/icon.svg',
     './icons/icon-192.png',
     './icons/icon-512.png',
