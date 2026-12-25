@@ -8,8 +8,8 @@
 
     <!-- PWA -->
     <link rel="manifest" href="manifest.webmanifest">
-    <meta name="theme-color" content="#3F6B56" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#1D3329" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#17261F" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#17261F" media="(prefers-color-scheme: dark)">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,137 +18,152 @@
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preload" href="fonts/familjen-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 
     <style>
+        /* Gestaltungsidee «Karteikasten»: Jeder Bereich hat eine eigene Farbe. Flache,
+           überlappende Karten statt Schatten und Verläufe, dazu grosse Schrift. */
+        @font-face {
+            font-family: 'Familjen Grotesk';
+            src: url('fonts/familjen-grotesk-latin.woff2') format('woff2');
+            font-weight: 400 700;
+            font-display: swap;
+        }
+
         * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-        /* ==================== DESIGN TOKENS – LIGHT ==================== */
+        /* ==================== DESIGN TOKENS ==================== */
+        :root {
+            --font: 'Familjen Grotesk', system-ui, -apple-system, sans-serif;
+            --ink: #17261F;
+            --c-menu: #FFD36B;
+            --c-shopping: #FFA48F;
+            --c-todos: #9CCBF2;
+            --c-pack: #C9B3F4;
+            --c-clean: #93D9B7;
+            --area: #FFFFFF;
+            --radius: 28px;
+            --gap: 20px;
+            --nav-h: calc(66px + env(safe-area-inset-bottom));
+        }
         :root, [data-theme="light"] {
-            --primary-green: #44705B;
-            --button-green: #C3D6CB;
-            --dark-green: #2C5040;
-            --light-bg: #F3F6F1;
-            --bg: #F3F6F1;
-            --card: #FFFFFF;
-            --card-alt: #EEF3EE;
-            --text-dark: #22302A;
-            --text: #22302A;
-            --text-muted: #5E6E65;
-            --border: #E3EAE4;
-            --white: #FFFFFF;
-            --shadow: 0 2px 10px rgba(34, 58, 46, 0.10);
-            --shadow-card: 0 1px 2px rgba(34, 58, 46, 0.05), 0 8px 24px rgba(34, 58, 46, 0.06);
-            --danger: #e74c3c;
-            --danger-bg: #fde8e8;
-            --warn: #e67e22;
-            --warn-bg: #fef3e2;
-            --success: #27ae60;
-            --success-bg: #e8f5e9;
-            --overlay-bg: rgba(24, 38, 31, 0.45);
+            --primary-green: #17261F;
             --on-primary: #FFFFFF;
-            --header-bg: #3F6B56;
-            --hero: linear-gradient(150deg, #4C7B65, #2C5040);
-            --tint-green: #DFEBE3;
-            --tint-peach: #FBE9DD;
-            --on-peach: #A4562A;
-            --tint-blue: #E0EBF5;
-            --on-blue: #33628C;
-            --nav-bg: rgba(255, 255, 255, 0.92);
+            --button-green: #DDE5DF;
+            --dark-green: #17261F;
+            --bg: #FFFFFF;
+            --light-bg: #FFFFFF;
+            --card: #FFFFFF;
+            --white: #FFFFFF;
+            --card-alt: #EDF1EE;
+            --text: #17261F;
+            --text-dark: #17261F;
+            --text-muted: #56635C;
+            --border: #D5DDD8;
+            --shadow: none;
+            --shadow-card: none;
+            --danger: #B3261E;
+            --danger-bg: #FBE3E0;
+            --warn: #8A4B00;
+            --warn-bg: #FDEBCF;
+            --success: #1B6B45;
+            --success-bg: #DDF2E6;
+            --overlay-bg: rgba(23, 38, 31, 0.6);
         }
-
-        /* ==================== DESIGN TOKENS – DARK ==================== */
         [data-theme="dark"] {
-            --primary-green: #93C4A9;
-            --button-green: #486053;
-            --dark-green: #B5D9C5;
-            --light-bg: #121A16;
-            --bg: #121A16;
-            --card: #1D2823;
-            --card-alt: #26332D;
-            --text-dark: #E9F0EC;
-            --text: #E9F0EC;
-            --text-muted: #9DAFA5;
-            --border: #2E3D36;
-            --white: #1D2823;
-            --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-            --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.22);
-            --danger: #ff6b5a;
-            --danger-bg: #4a2a28;
-            --warn: #ffa75e;
-            --warn-bg: #4a3a28;
-            --success: #5dd58c;
-            --success-bg: #1f3a28;
-            --overlay-bg: rgba(0,0,0,0.6);
-            --on-primary: #13231B;
-            --header-bg: #1D3329;
-            --hero: linear-gradient(150deg, #345846, #20392E);
-            --tint-green: #294035;
-            --tint-peach: #46301F;
-            --on-peach: #F2B58F;
-            --tint-blue: #22384C;
-            --on-blue: #A3CAEB;
-            --nav-bg: rgba(29, 40, 35, 0.92);
+            --on-primary: #17261F;
+            --button-green: #35483F;
+            --dark-green: #EAF1ED;
+            --bg: #1A2720;
+            --light-bg: #1A2720;
+            --card: #1A2720;
+            --white: #1A2720;
+            --card-alt: #25342C;
+            --text: #EAF1ED;
+            --text-dark: #EAF1ED;
+            --text-muted: #A6B5AD;
+            --border: #3A4B42;
+            --danger: #FF9B8E;
+            --danger-bg: #4A2724;
+            --warn: #FFC27A;
+            --warn-bg: #46341D;
+            --success: #8FE0B4;
+            --success-bg: #1F3D2D;
+            --overlay-bg: rgba(0, 0, 0, 0.7);
+        }
+        [data-tab="menu"] { --area: var(--c-menu); }
+        [data-tab="shopping"] { --area: var(--c-shopping); }
+        [data-tab="todos"] { --area: var(--c-todos); }
+        [data-tab="packliste"] { --area: var(--c-pack); }
+        [data-tab="reinigung"] { --area: var(--c-clean); }
+        /* Im dunklen Modus trägt die Bereichsfarbe die Knöpfe und Häkchen */
+        [data-theme="dark"] body { --primary-green: var(--area); }
+
+        /* Farbige Flächen: hell und dunkel gleich, immer dunkle Schrift */
+        .sheet-top, .tile {
+            --text: var(--ink);
+            --text-muted: rgba(23, 38, 31, 0.8);
+            --primary-green: var(--ink);
+            --on-primary: #FFFFFF;
+            --border: rgba(23, 38, 31, 0.22);
+            color: var(--ink);
         }
 
-        :root { --font: 'Figtree', system-ui, -apple-system, sans-serif; }
-        html, body { background: var(--bg); }
+        html { background: var(--ink); -webkit-text-size-adjust: 100%; }
         body {
             font-family: var(--font);
-            background: var(--bg);
+            font-size: 1.0625rem;
+            line-height: 1.35;
+            background: var(--ink);
             color: var(--text);
             min-height: 100vh;
             min-height: 100dvh;
-            padding-bottom: calc(108px + env(safe-area-inset-bottom));
+            display: flex;
+            flex-direction: column;
+            padding-bottom: var(--nav-h);
             overscroll-behavior-y: contain;
-            transition: background 0.3s, color 0.3s;
-            font-size: 1rem;
             -webkit-font-smoothing: antialiased;
         }
+        button, input, select, textarea { font-family: inherit; color: inherit; }
+        button { cursor: pointer; }
+        :focus-visible { outline: 3px solid var(--primary-green); outline-offset: 2px; }
 
         /* ==================== HEADER ==================== */
         .header {
-            background: var(--header-bg);
-            color: #ffffff;
-            padding: calc(12px + env(safe-area-inset-top)) 18px 14px;
-            text-align: left;
-            box-shadow: var(--shadow);
             position: sticky;
             top: 0;
             z-index: 100;
-            display: grid;
-            grid-template-columns: 1fr auto auto auto;
+            display: flex;
             align-items: center;
-            border-radius: 0 0 24px 24px;
-            gap: 8px;
+            gap: 4px;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: calc(8px + env(safe-area-inset-top)) 10px 8px var(--gap);
+            background: var(--ink);
+            color: #FFFFFF;
         }
-        .header-title { order: -1; min-width: 0; }
-        .header h1 { font-family: var(--font); font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
-        .header p { font-size: 0.7rem; opacity: 0.85; margin-top: 2px; }
-        .sync-status { font-size: 0.72rem; opacity: 1; margin-top: 2px; }
-        .sync-status.online { color: #b6f0bd; }
-        .sync-status.offline { color: #ffb6ad; }
-
+        .header-title { order: -1; flex: 1; min-width: 0; }
+        .header h1 { font-size: 1.0625rem; font-weight: 700; line-height: 1.2; }
+        .sync-status { font-size: 0.8125rem; line-height: 1.3; }
+        .sync-status.online { color: #A9E8C6; }
+        .sync-status.offline { color: #FFC2B5; }
         .icon-btn {
-            background: rgba(255,255,255,0.13);
-            border: none;
-            border-radius: 14px;
-            width: 42px;
-            height: 42px;
             display: flex;
             align-items: center;
             justify-content: center;
-            cursor: pointer;
-            color: #ffffff;
-            transition: background 0.2s, transform 0.15s;
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 50%;
+            background: none;
+            color: #FFFFFF;
             -webkit-user-select: none;
             user-select: none;
         }
-        .icon-btn:active { transform: scale(0.92); background: rgba(255,255,255,0.28); }
-        .icon-btn svg { width: 20px; height: 20px; }
+        .icon-btn:active { background: rgba(255, 255, 255, 0.18); }
+        .icon-btn svg { width: 22px; height: 22px; }
+        .header :focus-visible, .bottom-nav :focus-visible { outline-color: #FFFFFF; outline-offset: -3px; }
 
         /* ==================== PULL-TO-REFRESH ==================== */
         .pull-indicator {
@@ -160,15 +175,14 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: var(--bg);
-            color: var(--primary-green);
-            font-size: 1.4rem;
+            background: var(--ink);
+            color: #FFFFFF;
             transform: translateY(-100%);
             transition: transform 0.2s;
             z-index: 99;
             pointer-events: none;
         }
-        .pull-indicator.visible { transform: translateY(0); }
+        .pull-indicator.visible { transform: translateY(0); z-index: 101; }
         .pull-indicator.refreshing svg { animation: spin 0.8s linear infinite; }
         @keyframes spin {
             from { transform: rotate(0deg); }
@@ -178,608 +192,362 @@
         /* ==================== INSTALL BANNER ==================== */
         .install-banner {
             display: none;
-            background: var(--hero);
-            color: #ffffff;
-            padding: 12px 16px;
-            margin: 12px 16px 0;
-            border-radius: 20px;
-            box-shadow: var(--shadow-card);
             align-items: center;
-            gap: 12px;
-            animation: slideInDown 0.3s ease-out;
+            gap: 8px;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 4px 10px 12px var(--gap);
+            color: #FFFFFF;
         }
         .install-banner.show { display: flex; }
-        .install-banner-text { flex: 1; font-size: 0.85rem; line-height: 1.3; }
-        .install-banner-text strong { font-family: var(--font); font-size: 0.95rem; display: block; margin-bottom: 2px; font-weight: 700; }
+        .install-banner-text { flex: 1; font-size: 0.9375rem; line-height: 1.3; }
+        .install-banner-text strong { display: block; }
         .install-banner button {
-            background: rgba(255,255,255,0.2);
+            min-height: 44px;
+            min-width: 44px;
+            padding: 0 14px;
             border: none;
-            color: #ffffff;
-            padding: 8px 14px;
-            border-radius: 10px;
-            font-family: var(--font);
-            font-size: 0.75rem;
+            border-radius: 12px;
+            background: #FFFFFF;
+            color: var(--ink);
+            font-size: 0.9375rem;
             font-weight: 700;
-            cursor: pointer;
-            white-space: nowrap;
         }
-        .install-banner button:active { background: rgba(255,255,255,0.35); }
-        .install-banner .close-btn {
-            background: transparent;
-            padding: 4px 8px;
-            font-size: 1rem;
-            opacity: 0.7;
-        }
-        @keyframes slideInDown {
-            from { transform: translateY(-20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
+        .install-banner .close-btn { background: none; color: #FFFFFF; font-size: 1.4rem; padding: 0; }
 
-        /* ==================== BOTTOM NAVIGATION ==================== */
+        /* ==================== NAVIGATION (Registerzungen) ==================== */
         .bottom-nav {
             position: fixed;
-            bottom: calc(10px + env(safe-area-inset-bottom));
-            left: 12px;
-            right: 12px;
-            background: var(--nav-bg);
-            display: flex;
-            justify-content: space-around;
-            padding: 7px 6px;
-            box-shadow: 0 10px 30px rgba(20, 40, 30, 0.16);
+            bottom: 0;
+            left: 0;
+            right: 0;
             z-index: 100;
-            transition: background 0.3s;
-            max-width: 576px;
+            display: flex;
+            max-width: 600px;
             margin: 0 auto;
-            border-radius: 24px;
-            -webkit-backdrop-filter: blur(16px);
-            backdrop-filter: blur(16px);
-            border: 1px solid var(--border);
+            padding: 0 6px calc(6px + env(safe-area-inset-bottom));
+            background: var(--ink);
         }
         .nav-item {
+            flex: 1;
+            min-width: 0;
+            height: 60px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 3px;
-            padding: 5px 2px;
-            border: none;
-            background: none;
-            color: var(--text-muted);
-            font-family: var(--font);
-            font-size: 0.68rem;
-            cursor: pointer;
-            transition: color 0.2s, background 0.2s, transform 0.15s;
-            border-radius: 17px;
-            position: relative;
-            flex: 1;
-            min-width: 0;
-            min-height: 48px;
             justify-content: center;
+            gap: 3px;
+            border: none;
+            border-radius: 0 0 18px 18px;
+            background: none;
+            color: #D3DDD7;
+            font-size: 0.75rem;
             font-weight: 600;
         }
-        .nav-item.active { color: var(--primary-green); background: var(--tint-green); }
-        .nav-item:active { transform: scale(0.9); }
-        .nav-item svg { width: 21px; height: 21px; transition: transform 0.2s; }
-        .nav-item.active svg { transform: translateY(-1px); }
-        .nav-item .nav-badge {
-            position: absolute;
-            top: 0;
-            right: 6px;
-            background: var(--danger);
-            color: #ffffff;
-            border-radius: 9px;
-            padding: 1px 5px;
-            font-size: 0.5rem;
-            font-weight: 700;
-            min-width: 14px;
-            text-align: center;
+        .nav-item[data-tab="dashboard"] { --area: #FFFFFF; }
+        .nav-item.active { background: var(--area); color: var(--ink); animation: tabDrop 0.22s ease-out; }
+        .nav-item svg { width: 22px; height: 22px; }
+        @keyframes tabDrop {
+            from { transform: translateY(-14px); }
+            to { transform: translateY(0); }
         }
 
-        /* ==================== SECTIONS ==================== */
-        .section { display: none; padding: 20px 16px; max-width: 600px; margin: 0 auto; }
-        .section.active { display: block; animation: fadeIn 0.25s ease-out; }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
+        /* ==================== BEREICHE ==================== */
+        .section { display: none; width: 100%; max-width: 600px; margin: 0 auto; }
+        .section.active { display: flex; flex-direction: column; flex: 1; animation: sheetUp 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        @keyframes sheetUp {
+            from { transform: translateY(28px); }
+            to { transform: translateY(0); }
+        }
+        .sheet-top {
+            background: var(--area);
+            border-radius: var(--radius) var(--radius) 0 0;
+            padding: 22px var(--gap) calc(var(--radius) + 20px);
+        }
+        .sheet-body {
+            flex: 1;
+            background: var(--card);
+            border-radius: var(--radius) var(--radius) 0 0;
+            margin-top: calc(var(--radius) * -1);
+            padding: 20px var(--gap) 96px;
         }
         .section-title {
-            font-family: var(--font);
-            font-size: 1.65rem;
-            color: var(--text);
-            margin-bottom: 14px;
-            font-weight: 800;
-            letter-spacing: -0.025em;
-            line-height: 1.15;
+            font-size: clamp(2.6rem, 13vw, 3.75rem);
+            font-weight: 700;
+            line-height: 0.98;
+            letter-spacing: -0.045em;
+            margin-left: -0.04em;
         }
+        .section-hint { margin-top: 8px; color: var(--text-muted); }
 
-        /* ==================== CARDS ==================== */
-        .card {
+        /* ==================== DASHBOARD (Kartenstapel) ==================== */
+        .home-top {
             background: var(--card);
-            border-radius: 22px;
-            padding: 20px;
-            margin-bottom: 12px;
-            box-shadow: var(--shadow-card);
-            transition: background 0.3s;
+            border-radius: var(--radius) var(--radius) 0 0;
+            padding: 22px var(--gap) calc(var(--radius) + 22px);
         }
-        .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
+        .home-day {
+            font-size: clamp(2.8rem, 15vw, 4.5rem);
+            font-weight: 700;
+            line-height: 0.95;
+            letter-spacing: -0.05em;
+            margin: 6px 0 8px -0.05em;
         }
-        .card-title { font-family: var(--font); font-size: 1rem; color: var(--dark-green); font-weight: 700; }
-        [data-theme="dark"] .card-title { color: var(--primary-green); }
-
-        /* ==================== WEEK TOGGLE & DAY CHIPS ==================== */
-        .week-toggle {
-            display: flex;
-            gap: 6px;
-            margin-bottom: 14px;
-            background: var(--card-alt);
-            border-radius: 16px;
-            padding: 4px;
-            box-shadow: none;
-        }
-        .week-btn {
-            flex: 1;
-            padding: 10px 8px;
-            border-radius: 12px;
+        .home-date { color: var(--text-muted); }
+        .tile {
+            position: relative;
+            display: block;
+            width: 100%;
+            text-align: left;
             border: none;
-            font-family: var(--font);
-            font-size: 0.88rem;
-            font-weight: 600;
+            background: var(--area);
+            border-radius: var(--radius) var(--radius) 0 0;
+            margin-top: calc(var(--radius) * -1);
+            padding: 22px var(--gap) calc(var(--radius) + 22px);
             cursor: pointer;
-            background: transparent;
-            color: var(--text-muted);
-            transition: all 0.2s;
-            min-height: 42px;
         }
-        .week-btn.active { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
-        .day-chips {
-            display: flex;
-            gap: 5px;
-            overflow-x: auto;
-            padding-bottom: 12px;
-            margin-bottom: 4px;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-        }
-        .day-chips::-webkit-scrollbar { display: none; }
-        .day-chip {
-            padding: 8px 6px;
-            border-radius: 14px;
-            border: 1px solid var(--border);
-            background: var(--card);
-            color: var(--text);
-            font-family: var(--font);
-            font-size: 0.85rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
+        .tile[hidden] { display: none; }
+        .tile-label { font-size: 1rem; font-weight: 600; }
+        .tile-title { font-size: 1.75rem; font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+        .tile-number { font-size: 4.5rem; font-weight: 700; line-height: 0.85; letter-spacing: -0.06em; }
+
+        .pinned-pack-card { --area: var(--c-pack); display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: end; }
+        .pinned-pack-card .tile-number { grid-column: 2; grid-row: 1 / 3; }
+        .pinned-pack-card .progress-bar, .pinned-pack-card .progress-text { grid-column: 1 / -1; }
+        .pinned-pack-card .progress-bar { margin-top: 12px; }
+
+        .today-card { --area: var(--c-menu); }
+        .today-meal { display: grid; grid-template-columns: 74px 1fr; gap: 0 8px; align-items: baseline; padding: 6px 0; }
+        .today-meal .tile-title { font-size: 1.5rem; margin-right: 6px; }
+        .today-next { border-top: 1.5px solid var(--border); margin-top: 10px; padding-top: 14px; }
+
+        .plan-banner { display: none; position: relative; background: var(--ink); color: #FFFFFF; border-radius: var(--radius) var(--radius) 0 0; margin-top: calc(var(--radius) * -1); padding: 22px var(--gap) calc(var(--radius) + 22px); }
+        .plan-banner.show { display: block; }
+        .plan-banner h4 { font-size: 1.5rem; line-height: 1.1; letter-spacing: -0.03em; color: var(--c-menu); padding-right: 44px; }
+        .plan-banner p { margin: 8px 0 16px; }
+        .plan-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .plan-banner-btn { min-height: 46px; padding: 0 18px; border: none; border-radius: 14px; background: var(--c-menu); color: var(--ink); font-size: 1rem; font-weight: 700; }
+        .plan-banner-btn + .plan-banner-btn { background: var(--c-shopping); }
+        .plan-banner-close { position: absolute; top: 12px; right: 10px; width: 44px; height: 44px; border: none; background: none; color: #FFFFFF; font-size: 1.6rem; line-height: 1; }
+
+        .overview-grid { flex: 1 0 auto; display: grid; grid-template-columns: 1fr 1fr; margin-top: calc(var(--radius) * -1); }
+        .overview-grid .tile { margin-top: 0; padding-right: 12px; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; }
+        .tile-shopping { --area: var(--c-shopping); }
+        .tile-todos { --area: var(--c-todos); }
+
+        .weather-card { position: relative; background: var(--card-alt); color: var(--text); border-radius: var(--radius) var(--radius) 0 0; margin-top: calc(var(--radius) * -1); padding: 22px var(--gap) 96px; }
+        .weather-card[hidden] { display: none; }
+        .weather-main { display: flex; align-items: flex-end; gap: 14px; }
+        .weather-now { font-size: 1.5rem; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; }
+        .weather-desc { color: var(--text-muted); }
+        .weather-forecast { margin-top: 16px; }
+        .forecast-day { display: grid; grid-template-columns: 74px 1fr auto; gap: 8px; padding: 9px 0; border-top: 1.5px solid var(--border); }
+        .fc-temp { font-weight: 700; }
+        .weather-source { font-size: 0.8125rem; color: var(--text-muted); margin-top: 8px; }
+
+        /* ==================== FORTSCHRITT ==================== */
+        .progress-container { margin-top: 18px; }
+        .progress-bar { height: 12px; border-radius: 6px; background: var(--border); overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 6px; background: var(--primary-green); transition: width 0.4s ease-out; }
+        .progress-text { font-size: 1rem; margin-top: 7px; }
+
+        /* ==================== TEXT-REITER ==================== */
+        .week-toggle, .filter-tabs { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 12px; }
+        .week-btn, .filter-tab {
             min-height: 44px;
             min-width: 44px;
-            flex: 1 0 auto;
-        }
-        .day-chip.active { background: var(--primary-green); color: var(--on-primary); border-color: var(--primary-green); }
-        .day-chip.today { border-color: var(--primary-green); position: relative; }
-        .day-chip.today::after {
-            content: '';
-            position: absolute;
-            bottom: 4px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 5px;
-            height: 5px;
-            background: var(--primary-green);
-            border-radius: 50%;
-        }
-        .day-chip.today.active::after { background: var(--on-primary); }
-
-        /* ==================== MENU PLAN ==================== */
-        .meal-card {
-            background: var(--card);
-            border-radius: 22px;
-            padding: 20px;
-            margin-bottom: 12px;
-            box-shadow: var(--shadow-card);
-        }
-        .meal-label {
-            font-family: var(--font);
-            font-size: 0.8rem;
-            color: var(--primary-green);
-            margin-bottom: 2px;
-            font-weight: 700;
-        }
-        .meal-name { font-size: 1.12rem; color: var(--text); line-height: 1.4; cursor: pointer; padding: 4px 0; font-weight: 600; }
-        .meal-name.empty { color: var(--text-muted); font-style: normal; font-weight: 400; }
-        .recipe-link {
-            display: inline-block;
-            margin-top: 3px;
-            font-size: 0.85rem;
+            padding: 0;
+            border: none;
+            border-bottom: 3px solid transparent;
+            background: none;
+            color: var(--text-muted);
+            font-size: 1.0625rem;
             font-weight: 600;
-            color: var(--primary-green, #4a9d5b);
-            text-decoration: none;
-            padding: 6px 0;
         }
-        .recipe-link:active { opacity: 0.6; }
-        .meal-section { margin-bottom: 14px; }
-        .meal-section:last-child { margin-bottom: 0; }
+        .week-btn.active, .filter-tab.active { color: var(--text); border-bottom-color: currentColor; }
 
-        /* ==================== LISTS ==================== */
-        .category-header {
-            font-family: var(--font);
-            font-size: 1rem;
-            color: var(--text);
-            padding: 12px 4px 8px;
-            margin-top: 10px;
+        /* ==================== MENÜ ==================== */
+        .day-chips { display: grid; grid-template-columns: repeat(7, 1fr); margin: 14px -14px 0; }
+        .day-chip {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+            min-height: 60px;
+            border: none;
+            border-radius: 14px;
+            background: none;
+            color: var(--ink);
+            font-size: 0.9375rem;
+            font-weight: 500;
+            line-height: 1.2;
+        }
+        .day-chip strong { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.03em; }
+        .day-chip.today strong { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+        .day-chip.active { background: var(--ink); color: #FFFFFF; }
+        .meal-section { padding: 6px 0 22px; }
+        .meal-section + .meal-section { border-top: 1.5px solid var(--border); padding-top: 20px; }
+        .meal-label { color: var(--text-muted); font-weight: 600; }
+        .meal-name { font-size: 2rem; font-weight: 700; line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: anywhere; min-height: 44px; padding: 4px 0; cursor: pointer; }
+        .meal-name.empty { color: var(--text-muted); font-weight: 500; }
+        .recipe-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-size: 1rem; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+        /* ==================== LISTEN ==================== */
+        .category-header, .packlist-cat-header, .cleaning-frequency-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 24px 0 8px;
+            font-size: 1.4rem;
             font-weight: 700;
+            line-height: 1.15;
+            letter-spacing: -0.03em;
         }
-
-        /* Swipe wrapper – relative position, contains the swipe-bg + swipe-content */
-        .swipe-wrapper {
-            position: relative;
-            overflow: hidden;
-            background: var(--card);
-            border-radius: 16px;
-            margin-bottom: 8px;
-            box-shadow: var(--shadow-card);
-        }
-        .swipe-bg {
-            position: absolute;
-            inset: 1px;
-            background: var(--danger);
-            color: #ffffff;
+        .shopping-item, .todo-item, .cleaning-item, .packlist-item {
             display: flex;
             align-items: center;
-            justify-content: flex-end;
-            padding: 0 20px;
-            font-family: var(--font);
-            font-weight: 700;
-            font-size: 0.85rem;
-            letter-spacing: 0;
-            pointer-events: none;
-            border-radius: 15px;
+            gap: 14px;
+            min-height: 54px;
+            padding: 5px var(--gap);
+            border-top: 1.5px solid var(--border);
         }
-        .swipe-content {
-            position: relative;
-            background: var(--card);
-            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-            will-change: transform;
-            touch-action: pan-y;
-        }
-        .swipe-content.swiping { transition: none; }
-        .swipe-content.deleting {
-            transition: transform 0.3s ease-in, opacity 0.3s;
-            transform: translateX(-100%);
-            opacity: 0;
-        }
+        .item-text, .packlist-item-text, .cleaning-item-text { flex: 1; font-size: 1.0625rem; line-height: 1.3; overflow-wrap: anywhere; }
+        .item-text.checked, .packlist-item-text.checked, .cleaning-item-text.checked { color: var(--text-muted); text-decoration: line-through; }
 
-        .shopping-item, .todo-item, .cleaning-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 54px; }
+        .swipe-wrapper { position: relative; overflow: hidden; margin: 0 calc(var(--gap) * -1); }
+        .swipe-bg { position: absolute; inset: 2px 0 1px; display: flex; align-items: center; justify-content: flex-end; padding: 0 18px; background: #B3261E; color: #FFFFFF; font-weight: 700; pointer-events: none; }
+        .swipe-content { position: relative; background: var(--card); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform; touch-action: pan-y; }
+        .swipe-content.swiping { transition: none; }
+        .swipe-content.deleting { transition: transform 0.3s ease-in, opacity 0.3s; transform: translateX(-100%); opacity: 0; }
 
         .checkbox {
-            width: 26px;
-            height: 26px;
-            border-radius: 50%;
-            border: 2px solid var(--button-green);
-            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            flex-shrink: 0;
-            transition: all 0.2s;
-            background: var(--card);
-            position: relative;
+            width: 28px;
+            height: 28px;
+            border: 2.5px solid var(--text);
+            border-radius: 8px;
+            background: none;
+            cursor: pointer;
         }
-        /* grössere Tippfläche, ohne das Aussehen zu ändern */
+        /* Tippfläche 44 px, ohne das Kästchen zu vergrössern */
         .checkbox::before { content: ''; position: absolute; inset: -11px; }
-        .checkbox.checked {
-            background: var(--primary-green);
-            border-color: var(--primary-green);
-            animation: pop 0.25s ease-out;
-        }
-        .checkbox.checked::after { content: '\2713'; color: var(--on-primary); font-size: 14px; font-weight: bold; }
+        .checkbox.checked { background: var(--area); border-color: var(--area); animation: pop 0.22s ease-out; }
+        .checkbox.checked::after { content: ''; width: 7px; height: 13px; margin-top: -3px; border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(42deg); }
         @keyframes pop {
-            0% { transform: scale(1); }
-            45% { transform: scale(1.2); }
+            0% { transform: scale(0.8); }
+            60% { transform: scale(1.12); }
             100% { transform: scale(1); }
         }
+        .delete-btn { flex-shrink: 0; width: 44px; height: 44px; margin-right: -14px; border: none; background: none; color: var(--text-muted); font-size: 1.4rem; line-height: 1; }
+        .delete-btn:hover, .delete-btn:active { color: var(--danger); }
 
-        .item-text { flex: 1; font-size: 1rem; line-height: 1.3; }
-        .item-text.checked { text-decoration: line-through; color: var(--text-muted); }
+        .drag-handle { flex-shrink: 0; width: 44px; height: 44px; margin: 0 -18px 0 -14px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 1.1rem; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+        .drag-handle:active { cursor: grabbing; }
+        .sortable-item.is-dragging .swipe-content { background: var(--card-alt); }
+        .sortable-item.drag-target-above .swipe-content { box-shadow: inset 0 4px 0 var(--primary-green); }
+        .sortable-item.drag-target-below .swipe-content { box-shadow: inset 0 -4px 0 var(--primary-green); }
 
-        .delete-btn {
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            cursor: pointer;
-            font-size: 1.3rem;
-            padding: 6px 8px;
-            transition: color 0.2s;
-            opacity: 0.5;
-        }
-        .delete-btn:hover { color: var(--danger); opacity: 1; }
-        .delete-btn:active { opacity: 1; }
+        .empty-state { padding: 40px 0; font-size: 1.75rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
 
-        /* Drag handle */
-        .drag-handle {
-            color: var(--text-muted);
-            cursor: grab;
-            padding: 6px 4px;
-            opacity: 0.4;
-            font-size: 1rem;
-            line-height: 1;
-            touch-action: none;
-            -webkit-user-select: none;
-            user-select: none;
-            flex-shrink: 0;
-        }
-        .drag-handle:active { cursor: grabbing; opacity: 1; }
-        .sortable-item.is-dragging .swipe-content {
-            opacity: 0.6;
-            transform: scale(0.98);
-            box-shadow: var(--shadow-card);
-        }
-        .sortable-item.drag-target-above .swipe-content {
-            border-top: 2px solid var(--primary-green);
-        }
-        .sortable-item.drag-target-below .swipe-content {
-            border-bottom: 2px solid var(--primary-green);
-        }
-
-        /* ==================== ADD FORM ==================== */
-        .add-form { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+        /* ==================== EINGABE ==================== */
+        .add-form { display: flex; margin-bottom: 10px; border: 2.5px solid var(--text); border-radius: 16px; overflow: hidden; }
+        .add-form:focus-within { outline: 3px solid var(--area); }
+        .add-form .add-input, .add-form select { border: none; border-radius: 0; outline: none; }
         .add-input {
             flex: 1;
-            min-width: 120px;
-            padding: 10px 14px;
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            font-family: var(--font);
-            font-size: 1rem;
-            outline: none;
+            min-width: 0;
+            min-height: 50px;
+            padding: 0 14px;
+            border: 2.5px solid var(--text);
+            border-radius: 16px;
             background: var(--card);
             color: var(--text);
-            transition: border-color 0.2s, background 0.3s;
-            min-height: 48px;
+            font-size: 1.0625rem;
         }
-        .add-input:focus { border-color: var(--primary-green); box-shadow: 0 0 0 3px var(--tint-green); }
-        .add-input::placeholder { color: var(--text-muted); opacity: 0.7; }
+        textarea.add-input { padding: 12px 14px; }
+        .add-input::placeholder { color: var(--text-muted); opacity: 1; }
+        .add-form select { flex: 0 1 auto; min-width: 0; max-width: 38%; padding: 0 6px 0 10px; border-left: 2.5px solid var(--text); background: var(--card); color: var(--text); font-size: 1rem; text-overflow: ellipsis; }
         .add-btn {
-            padding: 10px 18px;
+            min-height: 48px;
+            min-width: 52px;
+            padding: 0 18px;
+            border: none;
+            border-radius: 14px;
             background: var(--primary-green);
             color: var(--on-primary);
-            border: none;
-            border-radius: 14px;
-            font-family: var(--font);
-            font-size: 0.95rem;
+            font-size: 1.0625rem;
             font-weight: 700;
-            cursor: pointer;
-            transition: background 0.2s, transform 0.1s;
-            min-height: 48px;
         }
-        .add-btn:hover { background: var(--dark-green); }
-        .add-btn:active { transform: scale(0.95); }
-        .category-select, .assignee-select, .priority-select {
-            padding: 10px 12px;
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            font-family: var(--font);
-            font-size: 1rem;
-            outline: none;
-            background: var(--card);
-            color: var(--text);
-            min-height: 48px;
-        }
+        .add-form .add-btn { border-radius: 0; flex-shrink: 0; }
+        .add-form .add-btn.plus { font-size: 1.6rem; line-height: 1; }
+        .add-btn:active, .ai-btn:active, .plan-banner-btn:active { transform: scale(0.97); }
 
-        /* ==================== TODO ==================== */
-        .todo-priority { font-size: 0.72rem; padding: 3px 9px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
-        .priority-high { background: var(--danger-bg); color: var(--danger); }
-        .priority-medium { background: var(--warn-bg); color: var(--warn); }
-        .priority-low { background: var(--success-bg); color: var(--success); }
-        .todo-meta { display: flex; gap: 4px; align-items: center; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
-        .todo-assignee {
-            font-size: 0.72rem;
-            color: var(--text-muted);
-            background: var(--card-alt);
-            padding: 3px 9px;
-            border-radius: 999px;
-            white-space: nowrap;
-            font-weight: 600;
-        }
-        [data-theme="light"] .assignee-michele { background: #e8f0fb; color: #2b6cb0; }
-        [data-theme="light"] .assignee-alex { background: #fef3e2; color: #c05621; }
-        [data-theme="light"] .assignee-beide { background: #e8f5e9; color: #276749; }
-        [data-theme="dark"] .assignee-michele { background: #283d52; color: #8fb6e0; }
-        [data-theme="dark"] .assignee-alex { background: #4a3a28; color: #f0a878; }
-        [data-theme="dark"] .assignee-beide { background: #1f3a28; color: #8fd6a8; }
-
-        /* ==================== PROGRESS BAR ==================== */
-        .progress-container { margin-bottom: 16px; }
-        .progress-bar { height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; }
-        .progress-fill { height: 100%; background: var(--primary-green); border-radius: 999px; transition: width 0.4s ease-out; }
-        .progress-text { font-size: 0.82rem; color: var(--text-muted); margin-top: 6px; text-align: left; }
-
-        /* ==================== DASHBOARD OVERVIEW ==================== */
-        .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-        .overview-card {
-            background: var(--card);
-            border-radius: 22px;
-            padding: 16px;
-            text-align: left;
-            box-shadow: var(--shadow-card);
-            cursor: pointer;
-            transition: transform 0.15s, box-shadow 0.15s, background 0.3s;
-            display: grid;
-            grid-template-columns: auto 1fr;
-            align-items: center;
-            gap: 10px 12px;
-        }
-        .pinned-pack-card { display: flex; align-items: center; gap: 14px; text-align: left; margin-bottom: 14px; }
-        .pinned-pack-card[hidden] { display: none; }
-        .pinned-pack-info { flex: 1; min-width: 0; }
-        .pinned-pack-title { font-family: var(--font); font-size: 1.05rem; color: var(--text); margin-bottom: 8px; font-weight: 700; }
-        .pinned-pack-info .overview-label { margin-top: 8px; }
-        .overview-card:active { transform: scale(0.97); }
-        .overview-number {
-            font-family: var(--font);
-            font-size: 2.1rem;
-            color: var(--text);
-            font-weight: 800;
-            letter-spacing: -0.03em;
-            line-height: 1.1;
-        }
-        .overview-label { font-size: 0.85rem; color: var(--text-muted); grid-column: 1 / -1; }
-        .overview-icon {
-            display: flex;
+        .ghost-btn, .ai-btn, .secondary-btn {
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            flex-shrink: 0;
-            width: 44px;
-            height: 44px;
+            gap: 8px;
+            min-height: 48px;
+            padding: 0 18px;
+            border: 2.5px solid var(--text);
             border-radius: 14px;
-            background: var(--tint-green);
-            color: var(--primary-green);
-        }
-        .overview-icon svg { width: 22px; height: 22px; }
-        .overview-icon.peach { background: var(--tint-peach); color: var(--on-peach); }
-        .overview-icon.blue { background: var(--tint-blue); color: var(--on-blue); }
-
-        .today-card {
-            background: var(--hero);
-            color: #ffffff;
-            border-radius: 24px;
-            padding: 22px;
-            margin-bottom: 14px;
-            box-shadow: var(--shadow-card);
-        }
-        .today-card h3 { font-family: var(--font); font-size: 1.3rem; margin-bottom: 12px; font-weight: 700; letter-spacing: -0.015em; }
-        .today-meal { display: flex; gap: 12px; padding: 5px 0; font-size: 1rem; line-height: 1.35; }
-        .today-meal-label { font-weight: 500; opacity: 0.8; flex-shrink: 0; min-width: 66px; }
-        .today-next { border-top: 1px solid rgba(255,255,255,0.25); margin-top: 10px; padding-top: 12px; font-size: 0.9rem; }
-        .today-card .recipe-link { display: block; color: #ffffff; }
-
-        /* ==================== WOCHENPLAN-BANNER ==================== */
-        .plan-banner {
-            display: none;
-            border-radius: 22px;
-            padding: 18px;
-            margin-bottom: 14px;
-            box-shadow: var(--shadow-card);
-            position: relative;
-        }
-        .plan-banner.show { display: block; }
-        .plan-banner.ready { background: var(--tint-peach); color: var(--text); }
-        .plan-banner h4 { font-family: var(--font); font-size: 1.05rem; margin-bottom: 4px; padding-right: 24px; font-weight: 700; }
-        .plan-banner p { font-size: 0.9rem; line-height: 1.4; opacity: 1; margin-bottom: 12px; }
-        .plan-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-        .plan-banner-btn {
-            border: none;
-            border-radius: 12px;
-            padding: 8px 14px;
-            font-size: 0.88rem;
-            font-weight: 700;
-            cursor: pointer;
-            font-family: inherit;
-            background: var(--card);
-            color: var(--text);
-            min-height: 44px;
-        }
-        .plan-banner-btn:active { transform: scale(0.96); }
-        .plan-banner-close {
-            position: absolute;
-            top: 6px;
-            right: 8px;
             background: none;
-            border: none;
-            color: inherit;
-            font-size: 1.4rem;
-            cursor: pointer;
-            opacity: 0.7;
-            padding: 6px 10px;
-        }
-
-        /* ==================== FILTER TABS ==================== */
-        .filter-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-        .filter-tab {
-            padding: 8px 15px;
-            border-radius: 999px;
-            border: 1px solid var(--border);
-            font-family: var(--font);
-            font-size: 0.88rem;
-            cursor: pointer;
-            background: var(--card);
-            color: var(--text-muted);
-            transition: all 0.2s;
-            font-weight: 600;
-            min-height: 40px;
-        }
-        .filter-tab.active { background: var(--primary-green); color: var(--on-primary); border-color: var(--primary-green); }
-
-        /* ==================== EMPTY STATE ==================== */
-        .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 0.95rem; }
-        .empty-state-icon { font-size: 2.5rem; margin-bottom: 10px; }
-
-        /* ==================== SETUP / PASSWORD ==================== */
-        .setup-overlay, .password-overlay {
-            position: fixed;
-            inset: 0;
-            background: var(--bg);
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        .password-overlay { z-index: 2000; }
-        .setup-card, .password-card {
-            background: var(--card);
-            border-radius: 28px;
-            padding: 30px 24px;
-            max-width: 400px;
-            width: 100%;
-            box-shadow: var(--shadow-card);
-            text-align: center;
-        }
-        .setup-card h2, .password-card h2 {
-            font-family: var(--font);
-            color: var(--dark-green);
-            margin-bottom: 12px;
-        }
-        [data-theme="dark"] .setup-card h2, [data-theme="dark"] .password-card h2 { color: var(--primary-green); }
-        .setup-card p, .password-card p { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; }
-        .password-card .lock-icon { font-size: 2.5rem; margin-bottom: 12px; }
-        .setup-input, .password-input {
-            width: 100%;
-            padding: 14px 16px;
-            border: 1px solid var(--button-green);
-            border-radius: 14px;
-            font-family: var(--font);
-            font-size: 1rem;
-            outline: none;
-            text-align: center;
-            margin-bottom: 12px;
-            background: var(--card);
             color: var(--text);
-        }
-        .password-input { letter-spacing: 2px; }
-        .setup-input:focus, .password-input:focus { border-color: var(--primary-green); }
-        .password-error { color: var(--danger); font-size: 0.85rem; margin-bottom: 8px; display: none; }
-        .setup-btn, .password-btn {
-            width: 100%;
-            padding: 14px;
-            background: var(--primary-green);
-            color: var(--on-primary);
-            border: none;
-            border-radius: 14px;
-            font-family: var(--font);
             font-size: 1rem;
             font-weight: 700;
-            cursor: pointer;
-            margin-top: 8px;
-            transition: background 0.2s, transform 0.1s;
         }
-        .setup-btn:hover, .password-btn:hover { background: var(--dark-green); }
-        .setup-btn:active, .password-btn:active { transform: scale(0.97); }
-        .setup-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .ghost-btn[disabled], .ai-btn[disabled], .add-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+        .ai-btn svg { width: 20px; height: 20px; }
+        .ai-action-bar { display: flex; margin-top: 16px; }
+        .list-footer { margin-top: 32px; }
+
+        /* ==================== TODOS ==================== */
+        .todo-meta { display: flex; flex-shrink: 0; flex-direction: column; align-items: flex-end; font-size: 0.875rem; line-height: 1.3; color: var(--text-muted); }
+        .priority-high { color: var(--danger); font-weight: 700; }
+        .priority-medium, .priority-low { display: none; }
+
+        /* ==================== PACKLISTE ==================== */
+        .packlist-trip-switcher { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 8px; }
+        .packlist-trip-tab { min-height: 44px; min-width: 44px; padding: 0; border: none; border-bottom: 3px solid transparent; background: none; color: var(--text-muted); font-size: 1.0625rem; font-weight: 600; }
+        .packlist-trip-tab.active { color: var(--text); border-bottom-color: currentColor; }
+        .packlist-trip-card h3 { margin-top: 16px; font-size: 1.75rem; font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+        .packlist-trip-info { display: flex; flex-wrap: wrap; margin-top: 4px; }
+        .packlist-badge + .packlist-badge::before { content: ','; margin-right: 5px; }
+        .packlist-edit-btn { min-height: 44px; margin-right: 18px; padding: 0; border: none; background: none; color: var(--text); font-size: 1rem; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+        .packlist-import summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+        .packlist-import summary::-webkit-details-marker { display: none; }
+        .packlist-import textarea { width: 100%; margin: 4px 0 8px; resize: vertical; }
+        .packlist-import .add-btn { width: 100%; }
+        .packlist-cat-header { min-height: 44px; cursor: pointer; -webkit-user-select: none; user-select: none; }
+        .packlist-cat-toggle { display: inline-block; margin-right: 8px; font-size: 0.75em; transition: transform 0.2s; }
+        .packlist-cat-toggle.collapsed { transform: rotate(-90deg); }
+        .packlist-cat-items { overflow: hidden; margin: 0 calc(var(--gap) * -1); }
+        .packlist-cat-items.collapsed { max-height: 0; }
+        .packlist-cat-count, .cleaning-frequency-badge { flex-shrink: 0; font-size: 1rem; font-weight: 500; letter-spacing: 0; color: var(--text-muted); }
+        .packlist-item-info, .cleaning-item-info { flex: 1; min-width: 0; }
+        .packlist-item-tag { display: inline-block; margin-left: 8px; font-size: 0.875rem; color: var(--text-muted); }
+
+        /* ==================== REINIGUNG ==================== */
+        .cleaning-last-done, .cleaning-note { font-size: 0.875rem; color: var(--text-muted); }
+
+        /* ==================== ANMELDEN / AUSWAHL ==================== */
+        .setup-overlay, .password-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; justify-content: center; background: var(--c-clean); }
+        .password-overlay { z-index: 2000; }
+        .setup-card, .password-card { width: 100%; max-width: 600px; max-height: 100%; overflow-y: auto; padding: 32px var(--gap) calc(40px + env(safe-area-inset-bottom)); background: var(--card); border-radius: var(--radius) var(--radius) 0 0; }
+        .setup-card h2, .password-card h2 { font-size: clamp(2.4rem, 12vw, 3.5rem); font-weight: 700; line-height: 0.98; letter-spacing: -0.045em; }
+        .setup-card p, .password-card p { margin: 12px 0 20px; color: var(--text-muted); }
+        .password-input { width: 100%; min-height: 54px; margin-bottom: 10px; padding: 0 16px; border: 2.5px solid var(--text); border-radius: 16px; background: var(--card); color: var(--text); font-size: 1.0625rem; }
+        .password-error { display: none; margin-bottom: 8px; color: var(--danger); font-weight: 600; }
+        .setup-btn, .password-btn { width: 100%; min-height: 54px; border: none; border-radius: 16px; background: var(--ink); color: #FFFFFF; font-size: 1.125rem; font-weight: 700; }
+        [data-theme="dark"] .setup-btn, [data-theme="dark"] .password-btn { background: var(--c-clean); color: var(--ink); }
+        .setup-btn:disabled, .password-btn:disabled { opacity: 0.5; cursor: not-allowed; }
         @keyframes shake {
             0%, 100% { transform: translateX(0); }
             25% { transform: translateX(-8px); }
@@ -787,275 +555,42 @@
             75% { transform: translateX(-4px); }
         }
 
-        /* ==================== WEATHER ==================== */
-        .weather-card { background: var(--tint-blue); border-radius: 22px; padding: 20px; margin-bottom: 12px; color: var(--text); }
-        .weather-main {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 8px;
-        }
-        .weather-temp { font-family: var(--font); font-size: 2.2rem; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
-        .weather-desc { font-size: 0.85rem; opacity: 0.9; margin-top: 4px; }
-        .weather-icon { font-size: 2.5rem; line-height: 1; }
-        .weather-forecast {
-            display: flex;
-            gap: 8px;
-            justify-content: space-between;
-            border-top: 1px solid rgba(120, 150, 175, 0.3);
-            padding-top: 10px;
-        }
-        .forecast-day { text-align: center; flex: 1; font-size: 0.82rem; }
-        .forecast-day .fc-icon { font-size: 1.2rem; margin: 2px 0; }
-        .forecast-day .fc-temp { font-weight: 700; font-size: 0.88rem; }
-        .weather-source { font-size: 0.68rem; opacity: 0.7; text-align: right; margin-top: 6px; }
+        /* ==================== EINSTELLUNGEN ==================== */
+        .settings-overlay { position: fixed; inset: 0; z-index: 1500; display: none; align-items: flex-end; justify-content: center; background: var(--overlay-bg); }
+        .settings-overlay.show { display: flex; }
+        .settings-card { width: 100%; max-width: 600px; max-height: 92vh; overflow-y: auto; padding: 28px var(--gap) calc(28px + env(safe-area-inset-bottom)); background: var(--card); color: var(--text); border-radius: var(--radius) var(--radius) 0 0; }
+        .settings-card h2 { font-size: 2.2rem; font-weight: 700; line-height: 1; letter-spacing: -0.04em; margin-bottom: 12px; }
+        .settings-card p { color: var(--text-muted); }
+        .settings-card label { display: block; margin: 20px 0 6px; font-weight: 700; }
+        .settings-card input[type=password], .settings-card input[type=text], .settings-card select { width: 100%; min-height: 50px; padding: 0 14px; border: 2.5px solid var(--text); border-radius: 16px; background: var(--card); color: var(--text); font-size: 1.0625rem; }
+        .settings-row { display: flex; gap: 8px; margin-top: 24px; }
+        .settings-row button { flex: 1; }
+        .settings-card details { margin-top: 18px; color: var(--text-muted); }
+        .settings-card summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+        .ai-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-weight: 600; text-underline-offset: 4px; }
+        .ai-status { margin-left: 6px; font-weight: 600; }
+        .ai-status.on { color: var(--success); }
+        .ai-status.off { color: var(--danger); }
 
-        /* ==================== PACKLISTE ==================== */
-        /* Packliste – Trip-Switcher */
-        .packlist-trip-switcher {
-            display: flex;
-            gap: 6px;
-            margin-bottom: 12px;
-            flex-wrap: wrap;
+        /* ==================== MIKROFON ==================== */
+        .fab-mic { position: fixed; right: max(16px, calc(50vw - 284px)); bottom: calc(var(--nav-h) + 14px); z-index: 150; width: 58px; height: 58px; display: flex; align-items: center; justify-content: center; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--area); color: var(--ink); }
+        .fab-mic:active { transform: scale(0.94); }
+        .fab-mic.listening { background: #B3261E; color: #FFFFFF; animation: pulse 1.2s ease-in-out infinite; }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
         }
-        .packlist-trip-tab {
-            flex: 1 1 auto;
-            min-width: 0;
-            padding: 8px 10px;
-            border-radius: 12px;
-            border: 1px solid transparent;
-            background: rgba(255,255,255,0.1);
-            color: rgba(255,255,255,0.88);
-            font-family: var(--font);
-            font-size: 0.85rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            min-height: 42px;
-        }
-        .packlist-trip-tab.active {
-            background: rgba(255,255,255,0.95);
-            color: #2C5040;
-            border-color: rgba(255,255,255,0.95);
-            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-        }
-        .packlist-trip-tab:not(.active):hover {
-            background: rgba(255,255,255,0.2);
-            color: #fff;
-        }
-        .packlist-trip-card {
-            background: var(--hero);
-            color: #ffffff;
-            border-radius: 24px;
-            padding: 20px;
-            margin-bottom: 14px;
-            box-shadow: var(--shadow-card);
-        }
-        .packlist-trip-card h3 {
-            font-family: var(--font);
-            font-size: 1.3rem;
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-weight: 700;
-            letter-spacing: -0.015em;
-        }
-        .packlist-trip-info { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-        .packlist-badge {
-            background: rgba(255,255,255,0.2);
-            border-radius: 16px;
-            padding: 4px 12px;
-            font-size: 0.82rem;
-            font-weight: 600;
-        }
-        .packlist-edit-btn {
-            background: rgba(255,255,255,0.2);
-            border: none;
-            color: #ffffff;
-            border-radius: 12px;
-            padding: 8px 14px;
-            font-size: 0.85rem;
-            font-family: var(--font);
-            cursor: pointer;
-            margin-top: 8px;
-            font-weight: 600;
-            min-height: 42px;
-        }
-        #packlist-category { min-width: 0; max-width: 42%; }
-        .packlist-import { margin-bottom: 14px; font-size: 0.9rem; color: var(--text-muted); }
-        .packlist-import summary { cursor: pointer; padding: 10px 0; }
-        .packlist-import textarea { width: 100%; margin: 6px 0; resize: vertical; }
-        .packlist-import .add-btn { width: 100%; font-size: 0.85rem; }
-        .packlist-cat-header {
-            font-family: var(--font);
-            font-size: 1rem;
-            color: var(--text);
-            padding: 12px 4px 8px;
-            margin-top: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            cursor: pointer;
-            user-select: none;
-            -webkit-user-select: none;
-            font-weight: 700;
-        }
-        .packlist-cat-toggle {
-            font-size: 0.7rem;
-            margin-right: 6px;
-            transition: transform 0.2s;
-            display: inline-block;
-        }
-        .packlist-cat-toggle.collapsed { transform: rotate(-90deg); }
-        .packlist-cat-items {
-            overflow: hidden;
-            transition: max-height 0.3s ease;
-            background: var(--card);
-            border-radius: 18px;
-            padding: 0 14px;
-            box-shadow: var(--shadow-card);
-        }
-        .packlist-cat-items.collapsed { max-height: 0 !important; }
-        .packlist-cat-count { font-family: var(--font); font-size: 0.82rem; color: var(--text-muted); font-weight: 600; }
-        .packlist-item { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--border); }
-        .packlist-item:last-child { border-bottom: none; }
-        .packlist-item-info { flex: 1; }
-        .packlist-item-text { font-size: 1rem; }
-        .packlist-item-text.checked { text-decoration: line-through; color: var(--text-muted); }
-        .packlist-item-tag {
-            font-size: 0.72rem;
-            padding: 2px 9px;
-            margin-left: 6px;
-            vertical-align: middle;
-            border-radius: 999px;
-            font-weight: 600;
-        }
-        [data-theme="light"] .tag-person-0 { background: #e8f0fb; color: #2b6cb0; }
-        [data-theme="light"] .tag-person-1 { background: #fef3e2; color: #c05621; }
-        [data-theme="light"] .tag-person-2 { background: #fde8f5; color: #b0609a; }
-        [data-theme="light"] .tag-person-3 { background: #d8edf7; color: #4a7fa8; }
-        [data-theme="light"] .tag-person-alle { background: #e8f5e9; color: #276749; }
-        [data-theme="dark"] .tag-person-0 { background: #283d52; color: #8fb6e0; }
-        [data-theme="dark"] .tag-person-1 { background: #4a3a28; color: #f0a878; }
-        [data-theme="dark"] .tag-person-2 { background: #4a2a3d; color: #e898c5; }
-        [data-theme="dark"] .tag-person-3 { background: #2a3d4a; color: #82b0d0; }
-        [data-theme="dark"] .tag-person-alle { background: #1f3a28; color: #8fd6a8; }
+        .fab-mic svg { width: 25px; height: 25px; }
+        .voice-bubble { position: fixed; left: 12px; right: 12px; bottom: calc(var(--nav-h) + 86px); z-index: 151; display: none; max-width: 576px; margin: 0 auto; padding: 18px 20px; background: var(--ink); color: #FFFFFF; border: 1.5px solid rgba(255, 255, 255, 0.35); border-radius: 20px; font-size: 1.25rem; font-weight: 600; line-height: 1.25; }
+        .voice-bubble.show { display: block; }
+        .voice-bubble .vb-label { font-size: 0.9375rem; font-weight: 500; color: #D3DDD7; margin-bottom: 4px; }
 
-        /* ==================== REINIGUNG ==================== */
-        .cleaning-frequency-header {
-            font-family: var(--font);
-            font-size: 1rem;
-            color: var(--text);
-            padding: 12px 4px 8px;
-            margin-top: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-weight: 700;
-        }
-        .cleaning-frequency-badge {
-            font-family: var(--font);
-            font-size: 0.75rem;
-            font-weight: 700;
-            padding: 3px 10px;
-            border-radius: 999px;
-            text-transform: none;
-            letter-spacing: 0;
-        }
-        [data-theme="light"] .freq-weekly { background: #e8f5e9; color: #27ae60; }
-        [data-theme="light"] .freq-biweekly { background: #e8f0fb; color: #2b6cb0; }
-        [data-theme="light"] .freq-monthly { background: #fef3e2; color: #e67e22; }
-        [data-theme="light"] .freq-quarterly { background: #fde8f5; color: #b0609a; }
-        [data-theme="light"] .freq-biannual { background: #fff3e0; color: #e65100; }
-        [data-theme="light"] .freq-annual { background: #fde8e8; color: #c0392b; }
-        [data-theme="dark"] .freq-weekly { background: #1f3a28; color: #8fd6a8; }
-        [data-theme="dark"] .freq-biweekly { background: #283d52; color: #8fb6e0; }
-        [data-theme="dark"] .freq-monthly { background: #4a3a28; color: #f0a878; }
-        [data-theme="dark"] .freq-quarterly { background: #4a2a3d; color: #e898c5; }
-        [data-theme="dark"] .freq-biannual { background: #4a3520; color: #f0a060; }
-        [data-theme="dark"] .freq-annual { background: #4a2a28; color: #ff8a78; }
-        .cleaning-item-info { flex: 1; }
-        .cleaning-item-text { font-size: 1rem; }
-        .cleaning-item-text.checked { text-decoration: line-through; color: var(--text-muted); }
-        .cleaning-last-done { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
-        .cleaning-note { font-size: 0.8rem; color: var(--text-muted); font-style: normal; }
-
-        /* ==================== SECONDARY BUTTONS ==================== */
-        .ghost-btn {
-            background: none;
-            border: 1px solid var(--button-green);
-            color: var(--text-muted);
-            border-radius: 14px;
-            padding: 8px 16px;
-            font-family: var(--font);
-            font-size: 0.88rem;
-            cursor: pointer;
-            opacity: 1;
-            transition: opacity 0.2s, background 0.2s;
-            font-weight: 600;
-            min-height: 44px;
-        }
-        .ghost-btn:hover { opacity: 1; }
-        .secondary-btn {
-            background: var(--button-green);
-            border: none;
-            color: var(--dark-green);
-            border-radius: 12px;
-            padding: 10px 18px;
-            font-family: var(--font);
-            font-size: 0.9rem;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        /* ==================== TOAST ==================== */
-        .toast-container {
-            position: fixed;
-            left: 16px;
-            right: 16px;
-            bottom: calc(96px + env(safe-area-inset-bottom));
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            z-index: 200;
-            pointer-events: none;
-            max-width: 568px;
-            margin: 0 auto;
-        }
-        .toast {
-            background: var(--text-dark);
-            color: var(--bg);
-            border-radius: 16px;
-            padding: 12px 16px;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 0.92rem;
-            pointer-events: auto;
-            animation: toastIn 0.25s ease-out;
-        }
-        [data-theme="dark"] .toast { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+        /* ==================== HINWEISE ==================== */
+        .toast-container { position: fixed; left: 12px; right: 12px; bottom: calc(var(--nav-h) + 12px); z-index: 200; display: flex; flex-direction: column; gap: 8px; max-width: 576px; margin: 0 auto; pointer-events: none; }
+        .toast { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 8px 6px 18px; background: var(--ink); color: #FFFFFF; border: 1.5px solid rgba(255, 255, 255, 0.35); border-radius: 18px; pointer-events: auto; animation: toastIn 0.22s ease-out; }
         .toast.leaving { animation: toastOut 0.25s ease-in forwards; }
         .toast-text { flex: 1; line-height: 1.3; }
-        .toast-action {
-            background: var(--primary-green);
-            border: none;
-            color: var(--on-primary);
-            padding: 6px 12px;
-            border-radius: 10px;
-            font-family: var(--font);
-            font-weight: 700;
-            font-size: 0.85rem;
-            cursor: pointer;
-            white-space: nowrap;
-            min-height: 36px;
-        }
-        .toast-action:active { transform: scale(0.95); }
+        .toast-action { min-height: 44px; padding: 0 16px; border: none; border-radius: 12px; background: #FFFFFF; color: var(--ink); font-size: 1rem; font-weight: 700; white-space: nowrap; }
         @keyframes toastIn {
             from { opacity: 0; transform: translateY(20px); }
             to { opacity: 1; transform: translateY(0); }
@@ -1065,292 +600,33 @@
             to { opacity: 0; transform: translateY(20px); }
         }
 
-        /* ==================== CONFETTI ==================== */
-        .confetti-canvas {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 300;
-            display: none;
-        }
+        .confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 300; display: none; }
 
-        /* ==================== AI / SMART FEATURES ==================== */
-        /* Settings Overlay */
-        .settings-overlay {
-            position: fixed;
-            inset: 0;
-            background: var(--overlay-bg);
-            z-index: 1500;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        .settings-overlay.show { display: flex; }
-        .settings-card {
-            background: var(--card);
-            color: var(--text);
-            border-radius: 26px;
-            padding: 24px;
-            max-width: 460px;
-            width: 100%;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.4);
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-        .settings-card h2 {
-            font-family: var(--font);
-            color: var(--dark-green);
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        [data-theme="dark"] .settings-card h2 { color: var(--primary-green); }
-        .settings-card p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5; }
-        .settings-card label { font-size: 0.9rem; font-weight: 700; color: var(--text); display: block; margin: 14px 0 6px; }
-        .settings-card input[type=password], .settings-card input[type=text], .settings-card textarea {
-            width: 100%;
-            padding: 10px 12px;
-            border: 1px solid var(--button-green);
-            border-radius: 14px;
-            font-family: var(--font);
-            font-size: 1rem;
-            background: var(--card-alt);
-            color: var(--text);
-            outline: none;
-        }
-        .settings-card input:focus, .settings-card textarea:focus { border-color: var(--primary-green); }
-        .settings-row {
-            display: flex;
-            gap: 8px;
-            margin-top: 16px;
-        }
-        .settings-row button { flex: 1; }
-        .ai-link { font-size: 0.85rem; color: var(--primary-green); text-decoration: underline; }
-        .ai-status {
-            display: inline-block;
-            padding: 3px 8px;
-            border-radius: 8px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            margin-left: 6px;
-        }
-        .ai-status.on { background: var(--success-bg); color: var(--success); }
-        .ai-status.off { background: var(--danger-bg); color: var(--danger); }
-
-        /* AI Action Buttons (innerhalb Sections) */
-        .ai-action-bar {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 14px;
-            flex-wrap: wrap;
-        }
-        .ai-btn {
-            flex: 1;
-            min-width: 130px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            padding: 10px 14px;
-            background: var(--tint-green);
-            color: var(--primary-green);
-            border: none;
-            border-radius: 14px;
-            font-family: var(--font);
-            font-size: 0.92rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: transform 0.1s, box-shadow 0.2s;
-            min-height: 48px;
-        }
-        .ai-btn:active { transform: scale(0.96); }
-        .ai-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
-        .ai-btn.blue { background: var(--tint-blue); color: var(--on-blue); }
-        .ai-btn.green { background: var(--tint-green); }
-        .ai-btn svg { width: 16px; height: 16px; }
-
-        /* Floating Mic Button */
-        .fab-mic {
-            position: fixed;
-            bottom: calc(92px + env(safe-area-inset-bottom));
-            right: 16px;
-            width: 56px;
-            height: 56px;
-            border-radius: 20px;
-            background: var(--primary-green);
-            color: var(--on-primary);
-            border: none;
-            box-shadow: 0 8px 22px rgba(30, 60, 45, 0.28);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            z-index: 150;
-            transition: transform 0.15s, box-shadow 0.2s;
-        }
-        .fab-mic:active { transform: scale(0.92); }
-        .fab-mic.listening {
-            background: linear-gradient(135deg, #FF7B6B, #C0392B);
-            animation: pulse 1.2s ease-in-out infinite;
-        }
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,123,107,0.5); }
-            50% { transform: scale(1.06); box-shadow: 0 0 0 14px rgba(255,123,107,0); }
-        }
-        .fab-mic svg { width: 24px; height: 24px; }
-
-        /* Voice transcript bubble */
-        .voice-bubble {
-            position: fixed;
-            bottom: calc(170px + env(safe-area-inset-bottom));
-            right: 16px;
-            left: 16px;
-            max-width: 480px;
-            margin: 0 auto;
-            background: var(--card);
-            color: var(--text);
-            border: 2px solid var(--primary-green);
-            border-radius: 16px;
-            padding: 14px 18px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
-            z-index: 151;
-            font-size: 0.9rem;
-            line-height: 1.4;
-            display: none;
-        }
-        .voice-bubble.show { display: block; animation: slideInUp 0.25s ease-out; }
-        .voice-bubble .vb-label {
-            font-size: 0.65rem;
-            color: var(--text-muted);
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 4px;
-        }
-        @keyframes slideInUp {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Photo OCR result panel */
-        .ocr-panel {
-            background: var(--card-alt);
-            border: 2px dashed var(--button-green);
-            border-radius: 14px;
-            padding: 14px;
-            margin-bottom: 14px;
-            font-size: 0.85rem;
-        }
-        .ocr-panel-title {
-            font-family: var(--font);
-            font-size: 0.85rem;
-            color: var(--dark-green);
-            margin-bottom: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        [data-theme="dark"] .ocr-panel-title { color: var(--primary-green); }
-        .ocr-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px 0;
-            border-bottom: 1px solid var(--border);
-        }
-        .ocr-item:last-child { border-bottom: none; }
-        .ocr-item input[type=text] {
-            flex: 1;
-            padding: 4px 8px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--card);
-            color: var(--text);
-            font-family: var(--font);
-            font-size: 0.82rem;
-            outline: none;
-        }
-        .ocr-item select {
-            padding: 4px 6px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--card);
-            color: var(--text);
-            font-family: var(--font);
-            font-size: 0.7rem;
-            outline: none;
-        }
-        .ocr-actions {
-            display: flex;
-            gap: 8px;
-            margin-top: 12px;
-        }
-        .ocr-loading {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            padding: 18px;
-            color: var(--text-muted);
-            font-size: 0.85rem;
-        }
+        /* ==================== KI-VORSCHLÄGE ==================== */
+        .ocr-panel, .suggest-result { margin-bottom: 16px; padding: 16px; border-radius: 18px; background: var(--card-alt); }
+        .ocr-panel-title { display: flex; flex-direction: column; margin-bottom: 8px; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+        .ocr-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1.5px solid var(--border); }
+        .ocr-item input[type=text], .ocr-item select { min-width: 0; min-height: 44px; padding: 0 10px; border: 1.5px solid var(--text-muted); border-radius: 10px; background: var(--card); color: var(--text); font-size: 1rem; }
+        .ocr-item input[type=text] { flex: 1; }
+        .ocr-item select { max-width: 40%; }
+        .ocr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .ocr-loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 18px; color: var(--text-muted); }
         .ocr-loading svg { animation: spin 1s linear infinite; width: 22px; height: 22px; }
+        .suggest-day { padding: 10px 0; border-top: 1.5px solid var(--border); }
+        .suggest-day-name { font-weight: 700; margin-bottom: 4px; }
+        .suggest-meal { padding: 2px 0; }
+        .suggest-meal-label { color: var(--text-muted); font-weight: 600; }
 
-        /* Menu suggestion result */
-        .suggest-result {
-            background: var(--card-alt);
-            border: 2px dashed var(--button-green);
-            border-radius: 14px;
-            padding: 14px;
-            margin-bottom: 14px;
-        }
-        .suggest-day {
-            padding: 8px 0;
-            border-bottom: 1px solid var(--border);
-        }
-        .suggest-day:last-child { border-bottom: none; }
-        .suggest-day-name {
-            font-family: var(--font);
-            font-size: 0.8rem;
-            color: var(--primary-green);
-            margin-bottom: 4px;
-        }
-        .suggest-meal {
-            font-size: 0.82rem;
-            color: var(--text);
-            padding: 2px 0;
-        }
-        .suggest-meal-label {
-            font-weight: 700;
-            color: var(--text-muted);
-            font-size: 0.7rem;
-        }
-
-        /* ==================== RESPONSIVE ==================== */
-        @media (min-width: 768px) {
-            .section { padding: 24px; }
-            .header h1 { font-size: 1.7rem; }
-        }
-
-        /* Tastatur-Fokus sichtbar */
-        :focus-visible { outline: 2px solid var(--primary-green); outline-offset: 2px; }
-
-        /* Reduce motion */
         @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                animation-duration: 0.01ms !important;
-                transition-duration: 0.01ms !important;
-            }
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
         }
-    </style>
+    
+</style>
 </head>
-<body>
+<body data-tab="dashboard">
     <!-- ==================== PASSWORD SCREEN ==================== -->
     <div class="password-overlay" id="password-overlay">
         <div class="password-card">
-            <div class="lock-icon">🔒</div>
             <h2>Familie Heinecke</h2>
             <p>Bitte anmelden – du bleibst auf diesem Gerät angemeldet.</p>
             <input type="email" class="password-input" id="login-email" placeholder="E-Mail" autocomplete="username" inputmode="email" style="letter-spacing:0;" onkeydown="if(event.key==='Enter') document.getElementById('password-input').focus()">
@@ -1366,7 +642,7 @@
             <h2>Willkommen!</h2>
             <p>Wer bist du?</p>
             <button class="setup-btn" onclick="selectUser('Michèle')" style="margin-bottom:8px;">Michèle</button>
-            <button class="setup-btn" onclick="selectUser('Alex')" style="background:var(--button-green);color:var(--dark-green);">Alex</button>
+            <button class="setup-btn" onclick="selectUser('Alex')">Alex</button>
         </div>
     </div>
 
@@ -1399,36 +675,36 @@
     <!-- ==================== SETTINGS OVERLAY ==================== -->
     <div class="settings-overlay" id="settings-overlay" onclick="if(event.target===this) closeSettings()">
         <div class="settings-card">
-            <h2>⚙️ Einstellungen</h2>
+            <h2>Einstellungen</h2>
             <p>Hier richtest du die KI-Funktionen ein. API-Key wird nur lokal auf diesem Gerät gespeichert (im Browser, nicht synchronisiert).</p>
 
             <label>Anthropic API-Key <span class="ai-status" id="ai-status">…</span></label>
             <input type="password" id="api-key-input" placeholder="sk-ant-…" autocomplete="off">
             <p style="margin-top:6px;margin-bottom:0;">
-                <a class="ai-link" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">→ Key erstellen auf console.anthropic.com</a>
+                <a class="ai-link" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Key erstellen auf console.anthropic.com</a>
             </p>
 
             <label style="margin-top:18px;">Wer bist du?</label>
-            <select id="settings-user" style="width:100%;padding:10px 12px;border:2px solid var(--button-green);border-radius:10px;font-family:var(--font);font-size:0.85rem;background:var(--card-alt);color:var(--text);">
+            <select id="settings-user">
                 <option value="Michèle">Michèle</option>
                 <option value="Alex">Alex</option>
             </select>
 
             <label style="margin-top:18px;">Konto</label>
-            <p id="settings-auth" style="margin:4px 0 8px;font-size:0.8rem;">…</p>
-            <button class="ghost-btn" onclick="logoutFirebase()" style="border-color:var(--text-muted);">Abmelden</button>
+            <p id="settings-auth" style="margin-bottom:8px;">…</p>
+            <button class="ghost-btn" onclick="logoutFirebase()">Abmelden</button>
 
             <div class="settings-row">
-                <button class="ghost-btn" onclick="closeSettings()" style="border-color:var(--text-muted);">Schliessen</button>
+                <button class="ghost-btn" onclick="closeSettings()">Schliessen</button>
                 <button class="add-btn" onclick="saveSettings()">Speichern</button>
             </div>
 
-            <details style="margin-top:18px;font-size:0.75rem;color:var(--text-muted);">
-                <summary style="cursor:pointer;">Über die KI-Features</summary>
-                <p style="margin-top:8px;font-size:0.75rem;">
-                    <strong>🎤 Mikrofon (gratis):</strong> Diktieren über Web Speech API. Wird im richtigen Bereich abgelegt.<br><br>
-                    <strong>📷 Foto → Einkauf (mit API-Key):</strong> Kassenzettel oder Liste fotografieren, Claude liest die Items aus und schlägt Einträge vor.<br><br>
-                    <strong>✨ Menü-Vorschlag (mit API-Key):</strong> Claude generiert einen Wochenplan basierend auf Saison und schon geplanten Mahlzeiten.<br><br>
+            <details>
+                <summary>Über die KI-Features</summary>
+                <p>
+                    <strong>Mikrofon (gratis):</strong> Diktieren über Web Speech API. Wird im richtigen Bereich abgelegt.<br><br>
+                    <strong>Foto → Einkauf (mit API-Key):</strong> Kassenzettel oder Liste fotografieren, Claude liest die Items aus und schlägt Einträge vor.<br><br>
+                    <strong>Menü-Vorschlag (mit API-Key):</strong> Claude generiert einen Wochenplan basierend auf Saison und schon geplanten Mahlzeiten.<br><br>
                     Kosten pro Anfrage: ~1-3 Rappen. API-Key wird nur lokal gespeichert.
                 </p>
             </details>
@@ -1447,7 +723,7 @@
     <!-- ==================== INSTALL BANNER ==================== -->
     <div class="install-banner" id="install-banner">
         <div class="install-banner-text">
-            <strong>📲 Als App installieren</strong>
+            <strong>Als App installieren</strong>
             Ein Tap und sie liegt am Home-Screen wie eine echte App.
         </div>
         <button onclick="triggerInstall()">Installieren</button>
@@ -1456,35 +732,35 @@
 
     <!-- ==================== DASHBOARD ==================== -->
     <div class="section active" id="section-dashboard">
-        <div id="dashboard-date" style="font-size:0.92rem;font-weight:500;color:var(--text-muted);margin-bottom:4px;"></div>
-        <h2 class="section-title" id="greeting">Hallo!</h2>
-
-        <!-- Angepinnte Packliste (nur sichtbar, wenn eine Liste angepinnt ist) -->
-        <div class="overview-card pinned-pack-card" onclick="openDashboardPackliste()" id="overview-packliste-card" hidden>
-            <div class="overview-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 7V5a4 4 0 00-8 0v2"/><line x1="12" y1="11" x2="12" y2="15"/><line x1="10" y1="13" x2="14" y2="13"/></svg></div>
-            <div class="pinned-pack-info">
-                <div class="pinned-pack-title" id="overview-packliste-title">Packliste</div>
-                <div class="progress-bar"><div class="progress-fill" id="overview-packliste-fill" style="width:0%"></div></div>
-                <div class="overview-label" id="overview-packliste-label"></div>
-            </div>
+        <div class="home-top">
+            <div id="greeting">Hallo!</div>
+            <h2 class="home-day" id="dashboard-day"></h2>
+            <div class="home-date" id="dashboard-date"></div>
         </div>
 
-        <div class="today-card" id="today-menu-card" onclick="openThisWeekMenu()" style="cursor:pointer;"></div>
+        <!-- Angepinnte Packliste (nur sichtbar, wenn eine Liste angepinnt ist) -->
+        <button class="tile pinned-pack-card" onclick="openDashboardPackliste()" id="overview-packliste-card" hidden>
+            <span class="tile-label">Packliste</span>
+            <span class="tile-title" id="overview-packliste-title"></span>
+            <span class="tile-number" id="overview-packliste-open"></span>
+            <span class="progress-bar"><span class="progress-fill" id="overview-packliste-fill" style="display:block;width:0%"></span></span>
+            <span class="progress-text" id="overview-packliste-label"></span>
+        </button>
+
+        <div class="tile today-card" id="today-menu-card" onclick="openThisWeekMenu()"></div>
 
         <!-- Wochenplan-Banner: Fr–So, sobald das Menü der nächsten Woche bereit ist -->
         <div class="plan-banner" id="plan-banner"></div>
 
         <div class="overview-grid" id="overview-grid">
-            <div class="overview-card" onclick="switchTab('shopping')">
-                <div class="overview-icon peach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg></div>
-                <div class="overview-number" id="overview-shopping">0</div>
-                <div class="overview-label" id="overview-shopping-label">Einkäufe offen</div>
-            </div>
-            <div class="overview-card" onclick="switchTab('todos')">
-                <div class="overview-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
-                <div class="overview-number" id="overview-todos">0</div>
-                <div class="overview-label" id="overview-todos-label">Meine Todos</div>
-            </div>
+            <button class="tile tile-shopping" onclick="switchTab('shopping')">
+                <span class="tile-number" id="overview-shopping">0</span>
+                <span class="tile-label" id="overview-shopping-label">Einkäufe offen</span>
+            </button>
+            <button class="tile tile-todos" onclick="switchTab('todos')">
+                <span class="tile-number" id="overview-todos">0</span>
+                <span class="tile-label" id="overview-todos-label">Meine Todos</span>
+            </button>
         </div>
 
         <!-- Erscheint erst, wenn Wetterdaten da sind -->
@@ -1493,132 +769,152 @@
 
     <!-- ==================== MENU PLAN ==================== -->
     <div class="section" id="section-menu">
-        <h2 class="section-title">Wochenmenü</h2>
-        <p style="font-size:0.9rem;color:var(--text-muted);margin:-8px 0 14px;">Tippe auf ein Gericht, um es zu ändern.</p>
-        <div id="suggest-result"></div>
-        <div class="week-toggle" id="week-toggle">
-            <button class="week-btn active" onclick="selectWeek('current')">Diese Woche</button>
-            <button class="week-btn" onclick="selectWeek('next')">Nächste Woche</button>
+        <div class="sheet-top">
+            <h2 class="section-title">Wochenmenü</h2>
+            <div class="week-toggle" id="week-toggle">
+                <button class="week-btn active" onclick="selectWeek('current')">Diese Woche</button>
+                <button class="week-btn" onclick="selectWeek('next')">Nächste Woche</button>
+            </div>
+            <div class="day-chips" id="day-chips"></div>
         </div>
-        <div class="day-chips" id="day-chips"></div>
-        <div id="menu-content"></div>
+        <div class="sheet-body">
+            <div id="suggest-result"></div>
+            <div id="menu-content"></div>
+            <p class="section-hint">Tippe auf ein Gericht, um es zu ändern.</p>
+        </div>
     </div>
 
     <!-- ==================== SHOPPING ==================== -->
     <div class="section" id="section-shopping">
-        <h2 class="section-title">Einkaufsliste</h2>
-        <div class="ai-action-bar">
-            <button class="ai-btn green" onclick="triggerPhoto()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                Foto → Liste
-            </button>
+        <div class="sheet-top">
+            <h2 class="section-title">Einkaufsliste</h2>
+            <div class="progress-container" id="shopping-progress">
+                <div class="progress-bar"><div class="progress-fill" id="shopping-progress-fill"></div></div>
+                <div class="progress-text" id="shopping-progress-text"></div>
+            </div>
+            <div class="ai-action-bar">
+                <button class="ai-btn green" onclick="triggerPhoto()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    Liste fotografieren
+                </button>
+            </div>
         </div>
-        <div id="ocr-result"></div>
-        <div class="progress-container" id="shopping-progress">
-            <div class="progress-bar"><div class="progress-fill" id="shopping-progress-fill"></div></div>
-            <div class="progress-text" id="shopping-progress-text"></div>
-        </div>
-        <div class="add-form">
-            <input type="text" class="add-input" id="shopping-input" placeholder="Artikel…">
-            <select class="category-select" id="shopping-category">
-                <option value="Gemüse">Gemüse</option>
-                <option value="Früchte">Früchte</option>
-                <option value="Milchprodukte">Milchprodukte</option>
-                <option value="Fleisch &amp; Fisch">Fleisch &amp; Fisch</option>
-                <option value="Brot &amp; Gebäck">Brot &amp; Gebäck</option>
-                <option value="Getränke">Getränke</option>
-                <option value="Haushalt">Haushalt</option>
-                <option value="Sonstiges">Sonstiges</option>
-            </select>
-            <button class="add-btn" onclick="addShoppingItem()">+</button>
-        </div>
-        <div id="shopping-list"></div>
-        <div style="text-align:center;margin-top:18px;">
-            <button class="ghost-btn" id="share-shopping-btn" onclick="shareShopping()" style="display:none;">📤 Liste teilen</button>
+        <div class="sheet-body">
+            <div id="ocr-result"></div>
+            <div class="add-form">
+                <input type="text" class="add-input" id="shopping-input" placeholder="Artikel…">
+                <select class="category-select" id="shopping-category">
+                    <option value="Gemüse">Gemüse</option>
+                    <option value="Früchte">Früchte</option>
+                    <option value="Milchprodukte">Milchprodukte</option>
+                    <option value="Fleisch &amp; Fisch">Fleisch &amp; Fisch</option>
+                    <option value="Brot &amp; Gebäck">Brot &amp; Gebäck</option>
+                    <option value="Getränke">Getränke</option>
+                    <option value="Haushalt">Haushalt</option>
+                    <option value="Sonstiges">Sonstiges</option>
+                </select>
+                <button class="add-btn plus" onclick="addShoppingItem()" aria-label="Hinzufügen">+</button>
+            </div>
+            <div id="shopping-list"></div>
+            <div class="list-footer">
+                <button class="ghost-btn" id="share-shopping-btn" onclick="shareShopping()" style="display:none;">Liste teilen</button>
+            </div>
         </div>
     </div>
 
     <!-- ==================== TODOS ==================== -->
     <div class="section" id="section-todos">
-        <h2 class="section-title">Todos</h2>
-        <div class="progress-container" id="todo-progress">
-            <div class="progress-bar"><div class="progress-fill" id="todo-progress-fill"></div></div>
-            <div class="progress-text" id="todo-progress-text"></div>
+        <div class="sheet-top">
+            <h2 class="section-title">Todos</h2>
+            <div class="progress-container" id="todo-progress">
+                <div class="progress-bar"><div class="progress-fill" id="todo-progress-fill"></div></div>
+                <div class="progress-text" id="todo-progress-text"></div>
+            </div>
+            <div class="filter-tabs" id="todo-filters">
+                <button class="filter-tab active" onclick="filterTodos('alle')">Alle</button>
+                <button class="filter-tab" onclick="filterTodos('meine')">Meine</button>
+                <button class="filter-tab" onclick="filterTodos('offen')">Offen</button>
+                <button class="filter-tab" onclick="filterTodos('erledigt')">Erledigt</button>
+            </div>
         </div>
-        <div class="filter-tabs" id="todo-filters">
-            <button class="filter-tab active" onclick="filterTodos('alle')">Alle</button>
-            <button class="filter-tab" onclick="filterTodos('meine')">Meine</button>
-            <button class="filter-tab" onclick="filterTodos('offen')">Offen</button>
-            <button class="filter-tab" onclick="filterTodos('erledigt')">Erledigt</button>
+        <div class="sheet-body">
+            <div class="add-form">
+                <input type="text" class="add-input" id="todo-input" placeholder="Neues Todo...">
+                <select class="assignee-select" id="todo-assignee">
+                    <option value="beide">Beide</option>
+                    <option value="Michèle">Michèle</option>
+                    <option value="Alex">Alex</option>
+                </select>
+                <button class="add-btn plus" onclick="addTodo()" aria-label="Hinzufügen">+</button>
+            </div>
+            <div id="todo-list"></div>
         </div>
-        <div class="add-form">
-            <input type="text" class="add-input" id="todo-input" placeholder="Neues Todo...">
-            <select class="assignee-select" id="todo-assignee">
-                <option value="beide">Beide</option>
-                <option value="Michèle">Michèle</option>
-                <option value="Alex">Alex</option>
-            </select>
-            <button class="add-btn" onclick="addTodo()">+</button>
-        </div>
-        <div id="todo-list"></div>
     </div>
 
     <!-- ==================== PACKLISTE ==================== -->
     <div class="section" id="section-packliste">
-        <h2 class="section-title">Packliste</h2>
-        <div class="packlist-trip-card" id="packlist-trip-card"></div>
-        <div class="progress-container" id="packlist-progress">
-            <div class="progress-bar"><div class="progress-fill" id="packlist-progress-fill"></div></div>
-            <div class="progress-text" id="packlist-progress-text"></div>
+        <div class="sheet-top">
+            <h2 class="section-title">Packliste</h2>
+            <div class="packlist-trip-card" id="packlist-trip-card"></div>
+            <div class="progress-container" id="packlist-progress">
+                <div class="progress-bar"><div class="progress-fill" id="packlist-progress-fill"></div></div>
+                <div class="progress-text" id="packlist-progress-text"></div>
+            </div>
         </div>
-        <div class="add-form">
-            <input type="text" class="add-input" id="packlist-input" placeholder="Neuer Gegenstand...">
-            <select class="category-select" id="packlist-category"></select>
-            <button class="add-btn" onclick="addPacklistItem()">+</button>
-        </div>
-        <div class="add-form" style="margin-top:4px;margin-bottom:14px;">
-            <input type="text" class="add-input" id="packlist-new-cat" placeholder="Neue Kategorie...">
-            <button class="add-btn" onclick="addPacklistCategory()" style="background:var(--button-green);color:var(--dark-green);">+ Kat.</button>
-        </div>
-        <details class="packlist-import">
-            <summary>📋 Mehrere Einträge einfügen</summary>
-            <textarea class="add-input" id="packlist-import-text" rows="6" placeholder="# Kategorie&#10;- Gegenstand&#10;- Gegenstand @Person"></textarea>
-            <button class="add-btn" onclick="importPacklistText()">Zur Liste hinzufügen</button>
-        </details>
-        <div id="packlist-list"></div>
-        <div style="text-align:center;margin-top:24px;margin-bottom:16px;">
-            <button class="ghost-btn" onclick="resetPackliste()">↩ Alle Häkchen zurücksetzen</button>
+        <div class="sheet-body">
+            <div class="add-form">
+                <input type="text" class="add-input" id="packlist-input" placeholder="Neuer Gegenstand...">
+                <select class="category-select" id="packlist-category"></select>
+                <button class="add-btn plus" onclick="addPacklistItem()" aria-label="Hinzufügen">+</button>
+            </div>
+            <div class="add-form">
+                <input type="text" class="add-input" id="packlist-new-cat" placeholder="Neue Kategorie...">
+                <button class="add-btn" onclick="addPacklistCategory()">Anlegen</button>
+            </div>
+            <details class="packlist-import">
+                <summary>Mehrere Einträge einfügen</summary>
+                <textarea class="add-input" id="packlist-import-text" rows="6" placeholder="# Kategorie&#10;- Gegenstand&#10;- Gegenstand @Person"></textarea>
+                <button class="add-btn" onclick="importPacklistText()">Zur Liste hinzufügen</button>
+            </details>
+            <div id="packlist-list"></div>
+            <div class="list-footer">
+                <button class="ghost-btn" onclick="resetPackliste()">Alle Häkchen zurücksetzen</button>
+            </div>
         </div>
     </div>
 
     <!-- ==================== REINIGUNG ==================== -->
     <div class="section" id="section-reinigung">
-        <h2 class="section-title">Reinigung</h2>
-        <p style="font-size:0.9rem;color:var(--text-muted);margin:-8px 0 14px;">Hier die wiederkehrenden Aufgaben</p>
-        <div class="progress-container" id="cleaning-progress">
-            <div class="progress-bar"><div class="progress-fill" id="cleaning-progress-fill"></div></div>
-            <div class="progress-text" id="cleaning-progress-text"></div>
+        <div class="sheet-top">
+            <h2 class="section-title">Reinigung</h2>
+            <p class="section-hint">Was regelmässig ansteht</p>
+            <div class="progress-container" id="cleaning-progress">
+                <div class="progress-bar"><div class="progress-fill" id="cleaning-progress-fill"></div></div>
+                <div class="progress-text" id="cleaning-progress-text"></div>
+            </div>
+            <div class="filter-tabs" id="cleaning-filters">
+                <button class="filter-tab active" onclick="filterCleaning('alle')">Alle</button>
+                <button class="filter-tab" onclick="filterCleaning('offen')">Offen</button>
+                <button class="filter-tab" onclick="filterCleaning('erledigt')">Erledigt</button>
+            </div>
         </div>
-        <div class="filter-tabs" id="cleaning-filters">
-            <button class="filter-tab active" onclick="filterCleaning('alle')">Alle</button>
-            <button class="filter-tab" onclick="filterCleaning('offen')">Offen</button>
-            <button class="filter-tab" onclick="filterCleaning('erledigt')">Erledigt</button>
-        </div>
-        <div class="add-form">
-            <input type="text" class="add-input" id="cleaning-input" placeholder="Neue Aufgabe...">
-            <select class="category-select" id="cleaning-frequency">
-                <option value="weekly">Wöchentlich</option>
-                <option value="biweekly">Alle 2 Wochen</option>
-                <option value="monthly">Monatlich</option>
-                <option value="quarterly">Vierteljährlich</option>
-                <option value="biannual">Halbjährlich</option>
-                <option value="annual">Jährlich</option>
-            </select>
-            <button class="add-btn" onclick="addCleaningItem()">+</button>
-        </div>
-        <div id="cleaning-list"></div>
-        <div style="text-align:center;margin-top:24px;margin-bottom:16px;">
-            <button class="ghost-btn" onclick="resetCleaning()">↩ Alle Häkchen zurücksetzen</button>
+        <div class="sheet-body">
+            <div class="add-form">
+                <input type="text" class="add-input" id="cleaning-input" placeholder="Neue Aufgabe...">
+                <select class="category-select" id="cleaning-frequency">
+                    <option value="weekly">Wöchentlich</option>
+                    <option value="biweekly">Alle 2 Wochen</option>
+                    <option value="monthly">Monatlich</option>
+                    <option value="quarterly">Vierteljährlich</option>
+                    <option value="biannual">Halbjährlich</option>
+                    <option value="annual">Jährlich</option>
+                </select>
+                <button class="add-btn plus" onclick="addCleaningItem()" aria-label="Hinzufügen">+</button>
+            </div>
+            <div id="cleaning-list"></div>
+            <div class="list-footer">
+                <button class="ghost-btn" onclick="resetCleaning()">Alle Häkchen zurücksetzen</button>
+            </div>
         </div>
     </div>
 
@@ -2120,7 +1416,7 @@
         currentUser = name;
         localStorage.setItem(USER_KEY, name);
         document.getElementById('setup-overlay').style.display = 'none';
-        document.getElementById('greeting').textContent = 'Hallo ' + name + '! 👋';
+        document.getElementById('greeting').textContent = 'Hallo ' + name + '!';
         renderCurrentTab();
     }
 
@@ -2128,7 +1424,7 @@
         if (!currentUser) {
             document.getElementById('setup-overlay').style.display = 'flex';
         } else {
-            document.getElementById('greeting').textContent = 'Hallo ' + currentUser + '! 👋';
+            document.getElementById('greeting').textContent = 'Hallo ' + currentUser + '!';
         }
     }
 
@@ -2137,6 +1433,7 @@
     // ============================================================
     function switchTab(tab) {
         currentTab = tab;
+        document.body.dataset.tab = tab;
         document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
         document.getElementById('section-' + tab).classList.add('active');
         document.querySelectorAll('.nav-item').forEach(n => {
@@ -2154,7 +1451,8 @@
         const months = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
         const now = new Date();
         const today = days[now.getDay()];
-        const dateStr = today + ', ' + now.getDate() + '. ' + months[now.getMonth()] + ' ' + now.getFullYear();
+        const dateStr = now.getDate() + '. ' + months[now.getMonth()] + ' ' + now.getFullYear();
+        document.getElementById('dashboard-day').textContent = today;
         document.getElementById('dashboard-date').textContent = dateStr;
 
         // Heute + Ausblick auf morgen (am Sonntag liegt morgen in der nächsten Woche)
@@ -2164,15 +1462,14 @@
         const todayMenu = (appData.menu[todayKey] || {})[today] || {};
         const tomorrowMenu = (appData.menu[tomorrowKey] || {})[tomorrow] || {};
         const mealRow = (label, slot) =>
-            '<div class="today-meal"><span class="today-meal-label">' + label + '</span><span>' + escapeHtml(todayMenu[slot] || '–') +
+            '<div class="today-meal"><span>' + label + '</span><span><span class="tile-title">' + escapeHtml(todayMenu[slot] || '–') + '</span> ' +
             mealLinkHtml(todayKey, today, slot) + '</span></div>';
         const tomorrowText = [tomorrowMenu.zmittag, tomorrowMenu.znacht].filter(m => m && String(m).trim()).join(' · ');
 
         document.getElementById('today-menu-card').innerHTML =
-            '<h3>Heute, ' + today + '</h3>' +
             mealRow('Zmittag', 'zmittag') +
             mealRow('Znacht', 'znacht') +
-            (tomorrowText ? '<div class="today-meal today-next"><span class="today-meal-label">Morgen</span><span>' + escapeHtml(tomorrowText) + '</span></div>' : '');
+            (tomorrowText ? '<div class="today-meal today-next"><span>Morgen</span><span>' + escapeHtml(tomorrowText) + '</span></div>' : '');
 
         const openShopping = appData.shopping.filter(i => !i.checked).length;
         document.getElementById('overview-shopping').textContent = openShopping || '✓';
@@ -2192,13 +1489,14 @@
                 if (Array.isArray(items)) items.forEach(item => { packTotal++; if (item.checked) packChecked++; });
             });
             const packOpen = packTotal - packChecked;
+            document.getElementById('overview-packliste-open').textContent = packTotal ? (packOpen || '✓') : '';
             const tripName = (pinnedData.trip && pinnedData.trip.name) || 'Packliste';
             document.getElementById('overview-packliste-title').textContent = tripName;
             document.getElementById('overview-packliste-fill').style.width = (packTotal ? Math.round((packChecked / packTotal) * 100) : 0) + '%';
             document.getElementById('overview-packliste-label').textContent =
                 !packTotal ? 'Noch keine Einträge'
-                : packOpen ? 'Noch ' + packOpen + ' offen · ' + packChecked + ' von ' + packTotal + ' gepackt'
-                : 'Alles gepackt 🎉';
+                : packOpen ? 'Noch ' + packOpen + ' offen, ' + packChecked + ' von ' + packTotal + ' gepackt'
+                : 'Alles gepackt';
         }
 
         renderPlanBanner();
@@ -2237,11 +1535,11 @@
         el.className = 'plan-banner ready show';
         el.innerHTML =
             '<button class="plan-banner-close" onclick="dismissPlanBanner(\'' + dismissKey + '\')" aria-label="Schliessen">&times;</button>' +
-            '<h4>&#x1F37D;&#xFE0F; Neues Wochenmenü ist da!</h4>' +
-            '<p>Die Woche ab ' + dateLabel + ' ist geplant. Jetzt Einkaufsliste machen &amp; dein Frame-Bild zeichnen &#x1F3A8;</p>' +
+            '<h4>Das neue Wochenmenü ist da</h4>' +
+            '<p>Die Woche ab ' + dateLabel + ' ist geplant. Zeit für die Einkaufsliste und dein Frame-Bild.</p>' +
             '<div class="plan-banner-actions">' +
             '<button class="plan-banner-btn" onclick="openNextWeekMenu()">Menü ansehen</button>' +
-            '<button class="plan-banner-btn" onclick="switchTab(\'shopping\')">&#x1F6D2; Einkaufsliste</button>' +
+            '<button class="plan-banner-btn" onclick="switchTab(\'shopping\')">Einkaufsliste</button>' +
             '</div>';
     }
 
@@ -2281,24 +1579,24 @@
         const current = data.current;
         const daily = data.daily;
         const wmoCode = current.weather_code;
-        const iconMap = {
-            0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️', 45: '🌫️', 48: '🌫️',
-            51: '🌧️', 53: '🌧️', 55: '🌧️', 61: '🌧️', 63: '⛈️', 65: '⛈️',
-            71: '🌨️', 73: '🌨️', 75: '🌨️', 80: '🌧️', 81: '⛈️', 82: '⛈️', 85: '🌨️', 86: '🌨️',
-            95: '⛈️', 96: '⛈️', 99: '⛈️'
+        const words = {
+            0: 'sonnig', 1: 'meist sonnig', 2: 'teils bewölkt', 3: 'bewölkt', 45: 'Nebel', 48: 'Nebel',
+            51: 'Nieselregen', 53: 'Nieselregen', 55: 'Nieselregen', 56: 'Eisregen', 57: 'Eisregen',
+            61: 'leichter Regen', 63: 'Regen', 65: 'starker Regen', 66: 'Eisregen', 67: 'Eisregen',
+            71: 'leichter Schnee', 73: 'Schnee', 75: 'viel Schnee', 77: 'Schnee',
+            80: 'Schauer', 81: 'Schauer', 82: 'starke Schauer', 85: 'Schneeschauer', 86: 'Schneeschauer',
+            95: 'Gewitter', 96: 'Gewitter', 99: 'Gewitter'
         };
-        const icon = iconMap[wmoCode] || '🌤️';
         let html = '<div class="weather-main">' +
-            '<div><div class="weather-temp">' + Math.round(current.temperature_2m) + '°</div><div class="weather-desc">Wetter bei dir</div></div>' +
-            '<div class="weather-icon">' + icon + '</div></div>' +
+            '<div class="tile-number">' + Math.round(current.temperature_2m) + '°</div>' +
+            '<div><div class="weather-now">' + (words[wmoCode] || '') + '</div><div class="weather-desc">jetzt bei dir</div></div></div>' +
             '<div class="weather-forecast">';
         for (let i = 0; i < Math.min(3, daily.weather_code.length); i++) {
-            const code = daily.weather_code[i];
             const label = i === 0 ? 'Heute' : ['So','Mo','Di','Mi','Do','Fr','Sa'][(new Date().getDay() + i) % 7];
-            html += '<div class="forecast-day"><div>' + label + '</div><div class="fc-icon">' + (iconMap[code] || '🌤️') + '</div>' +
-                '<div class="fc-temp">' + Math.round(daily.temperature_2m_max[i]) + '°</div></div>';
+            html += '<div class="forecast-day"><span>' + label + '</span><span>' + (words[daily.weather_code[i]] || '') + '</span>' +
+                '<span class="fc-temp">' + Math.round(daily.temperature_2m_max[i]) + '°</span></div>';
         }
-        html += '</div><div class="weather-source">powered by Open-Meteo</div>';
+        html += '</div><div class="weather-source">Daten: Open-Meteo</div>';
         const card = document.getElementById('weather-card');
         card.innerHTML = html;
         card.hidden = false;
@@ -2323,9 +1621,9 @@
             ? appData.menuLinks[weekKey][day][slot] : '';
         if (!link || !/^https?:\/\//i.test(link)) return '';
         let host = '';
-        try { host = new URL(link).hostname.replace(/^www\./, ''); } catch (e) { host = 'Rezept'; }
-        const label = host.indexOf('fooby') > -1 ? 'Fooby' : (host.indexOf('migusto') > -1 ? 'Migusto' : (host.indexOf('swissmilk') > -1 ? 'Swissmilk' : 'Rezept'));
-        return '<a class="recipe-link" href="' + escapeHtml(link) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">&#x1F517; ' + label + ' ansehen &rarr;</a>';
+        try { host = new URL(link).hostname.replace(/^www\./, ''); } catch (e) { host = 'Webseite'; }
+        const label = host.indexOf('fooby') > -1 ? 'Fooby' : (host.indexOf('migusto') > -1 ? 'Migusto' : (host.indexOf('swissmilk') > -1 ? 'Swissmilk' : host));
+        return '<a class="recipe-link" href="' + escapeHtml(link) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">Rezept bei ' + escapeHtml(label) + '</a>';
     }
 
     function renderMenu() {
@@ -2336,10 +1634,13 @@
         const todayIndex = (now.getDay() + 6) % 7;
         const initialIdx = selectedWeek === 0 ? todayIndex : 0;
 
+        const monday = new Date(weekKey + 'T12:00:00');
         let chipsHtml = '';
         days.forEach((day, idx) => {
             const isToday = selectedWeek === 0 && idx === todayIndex;
-            chipsHtml += '<button class="day-chip ' + (isToday ? 'today' : '') + ' ' + (idx === initialIdx ? 'active' : '') + '" onclick="selectDay(' + idx + ')">' + day.substring(0, 3) + '</button>';
+            const date = new Date(monday);
+            date.setDate(monday.getDate() + idx);
+            chipsHtml += '<button class="day-chip ' + (isToday ? 'today' : '') + ' ' + (idx === initialIdx ? 'active' : '') + '" onclick="selectDay(' + idx + ')">' + day.substring(0, 2) + '<strong>' + date.getDate() + '</strong></button>';
         });
         document.getElementById('day-chips').innerHTML = chipsHtml;
 
@@ -2435,7 +1736,7 @@
         });
 
         if (list.length === 0) {
-            html = '<div class="empty-state"><div class="empty-state-icon">🛒</div>Alle Einkäufe erledigt!</div>';
+            html = '<div class="empty-state">Alle Einkäufe erledigt!</div>';
         }
         document.getElementById('shopping-list').innerHTML = html;
 
@@ -2498,7 +1799,7 @@
         if (!navigator.share) return;
         const list = (appData.shopping || []).filter(i => !i.checked);
         if (list.length === 0) {
-            showToast('Nichts mehr zu kaufen 🎉');
+            showToast('Nichts mehr zu kaufen');
             return;
         }
         const byCategory = {};
@@ -2550,7 +1851,7 @@
         });
 
         if (filtered.length === 0) {
-            html = '<div class="empty-state"><div class="empty-state-icon">✅</div>Keine Todos!</div>';
+            html = '<div class="empty-state">Keine Todos!</div>';
         }
         document.getElementById('todo-list').innerHTML = html;
 
@@ -2670,14 +1971,14 @@
         const cats = active.categories || {};
 
         // Trip-Switcher (Tabs)
-        const tripLabels = { camperreise: '🚐 Camperreise', wochenende: '🎒 Wochenende', weihnachten: '🎄 Weihnachten' };
+        const tripLabels = { camperreise: 'Camperreise', wochenende: 'Wochenende', weihnachten: 'Weihnachten' };
         let switcherHtml = '<div class="packlist-trip-switcher">';
         const pinnedTrip = appData.packliste.pinnedTrip;
         const tripKeys = Object.keys(appData.packliste.trips)
             .sort((a, b) => (b === pinnedTrip) - (a === pinnedTrip));
         tripKeys.forEach(tripKey => {
             const fallback = (appData.packliste.trips[tripKey].trip && appData.packliste.trips[tripKey].trip.name) || tripKey;
-            const label = (tripKey === pinnedTrip ? '📌 ' : '') + (tripLabels[tripKey] || fallback);
+            const label = '' + (tripLabels[tripKey] || fallback);
             const activeClass = tripKey === appData.packliste.activeTrip ? ' active' : '';
             switcherHtml += '<button class="packlist-trip-tab' + activeClass + '" onclick="switchPacklistTrip(\'' + tripKey + '\')">' + escapeHtml(label) + '</button>';
         });
@@ -2690,9 +1991,9 @@
             if (trip.duration) tripHtml += '<span class="packlist-badge">' + escapeHtml(trip.duration) + '</span>';
             tripHtml += '</div>';
         }
-        tripHtml += '<button class="packlist-edit-btn" onclick="editTripInfo()">✏️ Bearbeiten</button> ' +
+        tripHtml += '<button class="packlist-edit-btn" onclick="editTripInfo()">Bearbeiten</button> ' +
             '<button class="packlist-edit-btn" onclick="togglePacklistPin()">' +
-            (appData.packliste.activeTrip === pinnedTrip ? '📌 Lösen' : '📌 Oben anpinnen') + '</button>';
+            (appData.packliste.activeTrip === pinnedTrip ? 'Vom Home lösen' : 'Auf Home anpinnen') + '</button>';
         document.getElementById('packlist-trip-card').innerHTML = tripHtml;
 
         let total = 0, checked = 0;
@@ -2718,7 +2019,7 @@
             const catChecked = items.filter(i => i.checked).length;
             const isCollapsed = packlistCollapsed[cat] || false;
             const allDone = items.length > 0 && catChecked === items.length;
-            const doneStyle = allDone ? ' style="opacity:0.55;"' : '';
+            const doneStyle = allDone ? '' : '';
             const catEsc = cat.replace(/'/g, "\\'");
             listHtml += '<div class="packlist-cat-header" onclick="togglePacklistCat(\'' + catEsc + '\')"' + doneStyle + '><span><span class="packlist-cat-toggle ' + (isCollapsed ? 'collapsed' : '') + '">▼</span>' + escapeHtml(cat) + '</span><span class="packlist-cat-count">' + catChecked + '/' + items.length + '</span></div>';
             listHtml += '<div class="packlist-cat-items ' + (isCollapsed ? 'collapsed' : '') + '">';
@@ -2728,7 +2029,7 @@
                 listHtml += '<div class="packlist-item">' +
                     '<div class="checkbox ' + (item.checked ? 'checked' : '') + '" onclick="togglePacklist(' + item.id + ',\'' + catEsc + '\')"></div>' +
                     '<div class="packlist-item-info"><span class="packlist-item-text ' + (item.checked ? 'checked' : '') + '">' + escapeHtml(item.text) + tagHtml + '</span>' +
-                    (item.note ? '<div class="packlist-item-tag" style="background:none;padding:0;margin:0;margin-top:2px;color:var(--text-muted);font-style:italic;">' + escapeHtml(item.note) + '</div>' : '') + '</div>' +
+                    (item.note ? '<div class="packlist-item-tag" style="display:block;margin:0;">' + escapeHtml(item.note) + '</div>' : '') + '</div>' +
                     '<button class="delete-btn" onclick="deletePacklist(' + item.id + ',\'' + catEsc + '\')">×</button></div>';
             });
             listHtml += '</div>';
@@ -2925,7 +2226,7 @@
         });
 
         if (filtered.length === 0) {
-            html = '<div class="empty-state"><div class="empty-state-icon">✨</div>Alles sauber!</div>';
+            html = '<div class="empty-state">Alles sauber!</div>';
         }
         document.getElementById('cleaning-list').innerHTML = html;
         attachSwipeHandlers('cleaning-list', deleteCleaning);
@@ -2996,7 +2297,7 @@
     // ============================================================
     function renderSwipeRow({ type, id, inner }) {
         return '<div class="sortable-item swipe-wrapper" data-type="' + type + '" data-id="' + id + '">' +
-            '<div class="swipe-bg">🗑️ Löschen</div>' +
+            '<div class="swipe-bg">Löschen</div>' +
             '<div class="swipe-content">' + inner + '</div>' +
         '</div>';
     }
@@ -3315,7 +2616,7 @@
         document.getElementById('install-banner').classList.remove('show');
         document.getElementById('install-btn').style.display = 'none';
         deferredInstallPrompt = null;
-        showToast('App installiert ✨ Schau auf dem Home-Screen.', null, 4000);
+        showToast('App installiert. Schau auf dem Home-Screen.', null, 4000);
     });
 
     function triggerInstall() {
@@ -3350,7 +2651,7 @@
                         if (!sw) return;
                         sw.addEventListener('statechange', () => {
                             if (sw.state === 'installed' && navigator.serviceWorker.controller) {
-                                showToast('Neue Version verfügbar 🔄', () => location.reload(), 8000, 'Neu laden');
+                                showToast('Neue Version verfügbar', () => location.reload(), 8000, 'Neu laden');
                             }
                         });
                     });
@@ -3407,7 +2708,7 @@
         if (user && user !== currentUser) {
             currentUser = user;
             localStorage.setItem(USER_KEY, user);
-            document.getElementById('greeting').textContent = 'Hallo ' + user + '! 👋';
+            document.getElementById('greeting').textContent = 'Hallo ' + user + '!';
         }
         updateAiStatusBadge();
         closeSettings();
@@ -3597,7 +2898,7 @@
             const labels = { shopping: 'Einkauf', todos: 'Todos', reinigung: 'Reinigung', packliste: 'Packliste' };
             showToast('✓ ' + added + ' Eintrag/Einträge in ' + (labels[target] || target), null, 2500);
         } else {
-            showToast('Konnte nichts erkennen 🤔', null, 2500);
+            showToast('Konnte nichts erkennen', null, 2500);
         }
     }
 
@@ -3653,13 +2954,13 @@
             buzz(12);
         } catch (e) {
             console.error(e);
-            resultEl.innerHTML = '<div class="ocr-panel" style="border-color:var(--danger);"><div class="ocr-panel-title">⚠️ Fehler</div><div style="color:var(--danger);font-size:0.78rem;">' + escapeHtml(e.message) + '</div><div class="ocr-actions"><button class="ghost-btn" onclick="document.getElementById(\'ocr-result\').innerHTML=\'\'">Schliessen</button></div></div>';
+            resultEl.innerHTML = '<div class="ocr-panel" style="border-color:var(--danger);"><div class="ocr-panel-title">Fehler</div><div style="color:var(--danger);font-size:1rem;">' + escapeHtml(e.message) + '</div><div class="ocr-actions"><button class="ghost-btn" onclick="document.getElementById(\'ocr-result\').innerHTML=\'\'">Schliessen</button></div></div>';
         }
     }
 
     function renderOcrResult(items) {
         const cats = ['Gemüse','Früchte','Milchprodukte','Fleisch & Fisch','Brot & Gebäck','Getränke','Haushalt','Sonstiges'];
-        let html = '<div class="ocr-panel"><div class="ocr-panel-title"><span>📷 ' + items.length + ' erkannte Artikel</span><span style="font-size:0.65rem;color:var(--text-muted);">Anpassen + übernehmen</span></div>';
+        let html = '<div class="ocr-panel"><div class="ocr-panel-title"><span>' + items.length + ' erkannte Artikel</span><span style="font-size:0.9rem;color:var(--text-muted);">Anpassen + übernehmen</span></div>';
         items.forEach((item, i) => {
             const cat = cats.includes(item.category) ? item.category : 'Sonstiges';
             const catOpts = cats.map(c => '<option value="' + c + '"' + (c === cat ? ' selected' : '') + '>' + c + '</option>').join('');
@@ -4172,13 +3473,13 @@
             buzz(12);
         } catch (e) {
             console.error(e);
-            resultEl.innerHTML = '<div class="suggest-result" style="border-color:var(--danger);"><div class="suggest-day-name" style="color:var(--danger);">⚠️ Fehler</div><div style="color:var(--danger);font-size:0.78rem;">' + escapeHtml(e.message) + '</div><div class="ocr-actions"><button class="ghost-btn" onclick="document.getElementById(\'suggest-result\').innerHTML=\'\'">Schliessen</button></div></div>';
+            resultEl.innerHTML = '<div class="suggest-result" style="border-color:var(--danger);"><div class="suggest-day-name" style="color:var(--danger);">Fehler</div><div style="color:var(--danger);font-size:1rem;">' + escapeHtml(e.message) + '</div><div class="ocr-actions"><button class="ghost-btn" onclick="document.getElementById(\'suggest-result\').innerHTML=\'\'">Schliessen</button></div></div>';
         }
     }
 
     function renderSuggestResult(plan, weekKey) {
         const days = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
-        let html = '<div class="suggest-result"><div class="ocr-panel-title"><span>✨ Wochenplan-Vorschlag</span><span style="font-size:0.65rem;color:var(--text-muted);">Tippe einzeln zum Übernehmen</span></div>';
+        let html = '<div class="suggest-result"><div class="ocr-panel-title"><span>Wochenplan-Vorschlag</span><span style="font-size:0.9rem;color:var(--text-muted);">Tippe einzeln zum Übernehmen</span></div>';
         days.forEach(day => {
             const meal = plan[day] || {};
             const existing = (appData.menu[weekKey] && appData.menu[weekKey][day]) || {};
@@ -4242,7 +3543,7 @@
         document.getElementById('suggest-result').innerHTML = '';
         renderMenu();
         buzz(20);
-        showToast('✨ ' + added + ' Mahlzeiten übernommen', null, 2500);
+        showToast('' + added + ' Mahlzeiten übernommen', null, 2500);
     }
 
     // ============================================================
@@ -4325,7 +3626,7 @@
         localStorage.setItem(debKey, String(Date.now()));
 
         autoGenRunning = true;
-        showToast('✨ Menü für nächste Woche wird automatisch erstellt…', null, 4000);
+        showToast('Menü für nächste Woche wird automatisch erstellt…', null, 4000);
         try {
             const days = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
             const { plan, links } = await generateMenuForWeek(1);
@@ -4352,7 +3653,7 @@
             saveData();
             if (currentTab === 'menu') renderMenu();
             if (currentTab === 'dashboard') renderDashboard();
-            showToast('✨ Neues Menü für nächste Woche ist da!', openNextWeekMenu, 6000, 'Ansehen');
+            showToast('Neues Menü für nächste Woche ist da!', openNextWeekMenu, 6000, 'Ansehen');
         } catch (e) {
             console.warn('Auto-Menü fehlgeschlagen:', e);
             // Kein Nerv-Popup; nächster Versuch nach Ablauf des Debounce-Fensters.
