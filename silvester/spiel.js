@@ -26,6 +26,7 @@ if (!/^[a-z0-9]{12,40}$/.test(raum)) {
   return;
 }
 const basis = location.origin + location.pathname;
+if (modus === 'leitig') merk.setz('leitung_' + raum, '1');
 const LINK = { handy: basis + '#' + raum, tv: basis + '#tv=' + raum, leitig: basis + '#leitig=' + raum };
 
 firebase.initializeApp(CFG);
@@ -99,6 +100,20 @@ function automatisch() {
 }
 const naechste = () => alleFragen().find(f => !D.done[f.id] && f.id !== D.state.item);
 
+/* Automatik: der Fernseher schaltet selber weiter, damit auch die Gastgeber mitspielen können */
+const ZEIGE = { aufloesung:12000, rangliste:9000 };
+let seit = 0, seitWas = '';
+function weiterschalten() {
+  const st = D.state, was = st.phase + (st.item || '') + (st.start || '');
+  if (was !== seitWas) { seitWas = was; seit = Date.now(); return; }
+  if (!D.auto || !ZEIGE[st.phase] || Date.now() - seit < ZEIGE[st.phase]) return;
+  seit = Date.now(); /* bei einem Fehler nach derselben Pause nochmals versuchen */
+  const n = naechste(), tafelDran = st.phase === 'aufloesung' && Object.keys(D.done).length % 5 === 0;
+  const neu = tafelDran ? { phase:'rangliste', item:st.item || null } : n ? { phase:'frage', item:n.id, start:JETZT, dur:DAUER[n.typ] } : { phase:'finale' };
+  wurzel.child('state').transaction(s => { if (s === null) return s; if (s.phase !== st.phase || (s.item || '') !== (st.item || '')) return; return neu; }).catch(() => {});
+}
+const autoKnopf = klasse => D.auto && D.state.phase !== 'finale' ? `<button class="knopf ${klasse}" data-t="pause">Pause</button>` : `<button class="knopf ${klasse}" data-t="auto">${D.state.phase === 'lobby' ? 'Spiel starten' : 'Automatisch weiterspielen'}</button>`;
+
 /* ---------- Handy ---------- */
 let ich = merk.hol('ich_' + raum); if (!ich) { ich = 'p' + zufall(12); }
 let entw = { n:'', e:EMO[Math.floor(Math.random() * EMO.length)] }, bearbeite = false, meldung = '';
@@ -107,7 +122,9 @@ function handy() {
   if (!p || bearbeite) return anmelden();
   const l = rangliste(), ichR = l.find(x => x.id === ich);
   const kopf = `<div class="kopf"><button class="mini" data-t="aendern">${esc(p.e)} ${esc(p.n)}</button><span class="p">${zahl(ichR.pkt)} Punkte</span></div>`;
-  const rahmen = (i) => `<main class="h">${kopf}${i}</main>`;
+  const gast = merk.hol('leitung_' + raum) !== '1';
+  const leiste = gast ? '' : `<div class="leiste">${naechste() || D.auto ? autoKnopf('hell') : ''}<a class="mini" href="${esc(LINK.leitig)}">Spielleitung</a></div>`;
+  const rahmen = (i) => `<main class="h">${kopf}${i}${leiste}</main>`;
   const mitte = (e, t, k) => rahmen(`<div class="mitte"><div class="riesig">${e}</div><h1>${t}</h1>${k ? `<p>${k}</p>` : ''}</div>`);
   const f = st.item && frage(st.item);
   if (st.phase === 'frage' && f) {
@@ -138,30 +155,31 @@ function anmelden() {
 }
 
 /* ---------- Leitung ---------- */
-let tab = 'spiel', form = null;
+let tab = 'spiel', form = null, liste = false;
 function leitung() {
   const st = D.state, f = st.item && frage(st.item), n = naechste(), l = spieler();
   let j = '';
-  const weiter = n ? `<button class="knopf" data-t="start" data-id="${n.id}">Weiter: ${ART[n.typ][0]}</button>` : `<button class="knopf" data-t="phase" data-p="finale">Siegerehrung zeigen</button>`;
-  const vorschau = n ? `<p class="klein">Als Nächstes: ${esc(n.t)}</p>` : '';
+  const weiter = n ? `${autoKnopf('')}<button class="knopf hell" data-t="start" data-id="${n.id}">Nur die nächste Frage</button>` : `<button class="knopf" data-t="phase" data-p="finale">Siegerehrung zeigen</button>`;
   if (st.phase === 'frage' && f) {
     j = `<p class="klein">${ART[f.typ][0]}, läuft noch <span data-rest></span> s</p><h2>${esc(f.t)}</h2>`;
-    j += `<p>Getippt: ${l.filter(p => (D.answers[f.id] || {})[p.id]).length} von ${l.length}</p><button class="knopf" data-t="loese">Jetzt auflösen</button>`;
+    j += `<p>Getippt: ${l.filter(p => (D.answers[f.id] || {})[p.id]).length} von ${l.length}</p><button class="knopf" data-t="loese">Jetzt auflösen</button>${D.auto ? autoKnopf('hell') : ''}`;
   } else if (st.phase === 'aufloesung' && f) {
-    j = `<p class="klein">Auflösung läuft auf dem Fernseher</p><h2>${esc(f.t)}</h2>${weiter}<button class="knopf hell" data-t="phase" data-p="rangliste">Rangliste zeigen</button>${vorschau}`;
+    j = `<p class="klein">Auflösung läuft auf dem Fernseher</p><h2>${esc(f.t)}</h2>${weiter}<button class="knopf hell" data-t="phase" data-p="rangliste">Rangliste zeigen</button>`;
   } else if (st.phase === 'count') {
     j = `<h2>Der Countdown läuft</h2><button class="knopf" data-t="phase" data-p="rangliste">Countdown beenden</button>`;
   } else {
-    j = `<h2>${st.phase === 'lobby' ? (l.length === 1 ? '1 Person ist dabei' : l.length + ' Personen sind dabei') : st.phase === 'finale' ? 'Siegerehrung' : 'Rangliste'}</h2>${l.length ? weiter : '<p>Sobald jemand mitspielt, kannst du starten.</p>'}${vorschau}`;
+    j = `<h2>${st.phase === 'lobby' ? (l.length === 1 ? '1 Person ist dabei' : l.length + ' Personen sind dabei') : st.phase === 'finale' ? 'Siegerehrung' : 'Rangliste'}</h2>${l.length ? weiter : '<p>Sobald jemand mitspielt, kannst du starten.</p>'}`;
   }
   const t = { spiel:tabSpiel, fragen:tabFragen, leute:tabLeute, links:tabLinks }[tab]();
-  return `<main class="h l"><h1>Spielleitung</h1><section class="jetzt${tab === 'spiel' ? ' klebt' : ''}">${j}</section>
+  return `<main class="h l"><h1>Spielleitung</h1><a class="knopf hell" href="${esc(LINK.handy)}">Selber mitspielen</a><section class="jetzt${tab === 'spiel' ? ' klebt' : ''}">${j}</section>
   <nav class="tabs">${[['spiel', 'Ablauf'], ['fragen', 'Eure Fragen'], ['leute', 'Leute'], ['links', 'Links']].map(x => `<button data-t="tab" data-id="${x[0]}" aria-pressed="${tab === x[0]}">${x[1]}</button>`).join('')}</nav>${t}</main>`;
 }
 function tabSpiel() {
   return `<div class="zwei"><button class="wahl" data-t="count" data-s="60">Countdown 1 Minute</button><button class="wahl" data-t="count" data-s="0">Countdown bis Mitternacht</button></div>
   <button class="knopf hell" data-t="phase" data-p="finale">Siegerehrung zeigen</button>
-  <ol class="liste">${alleFragen().map(f => `<li class="${D.done[f.id] ? 'fertig' : ''}"><div><span class="art">${ART[f.typ][0]}${f.eigen ? ', von euch' : ''}</span><br>${esc(f.t)}</div><button class="mini" data-t="start" data-id="${f.id}" aria-label="Starten: ${esc(f.t)}">${D.done[f.id] ? 'Nochmals' : 'Start'}</button></li>`).join('')}</ol>`;
+  <p class="klein">Im Automatik-Modus schaltet der Fernseher selber weiter. Die Fernseh-Ansicht muss dafür offen sein.</p>
+  <button class="knopf hell" data-t="liste">${liste ? 'Fragen verbergen' : 'Alle Fragen anzeigen (verrät, was kommt)'}</button>
+  ${!liste ? '' : `<ol class="liste">${alleFragen().map(f => `<li class="${D.done[f.id] ? 'fertig' : ''}"><div><span class="art">${ART[f.typ][0]}${f.eigen ? ', von euch' : ''}</span><br>${esc(f.t)}</div><button class="mini" data-t="start" data-id="${f.id}" aria-label="Starten: ${esc(f.t)}">${D.done[f.id] ? 'Nochmals' : 'Start'}</button></li>`).join('')}</ol>`}`;
 }
 function tabFragen() {
   const eig = alleFragen().filter(f => f.eigen);
@@ -271,6 +289,7 @@ function takt() {
     alteZahl = s;
   }
   if (modus !== 'handy') automatisch();
+  if (modus === 'tv') weiterschalten();
   zeichne();
   document.querySelectorAll('[data-rest]').forEach(e => { const r = String(rest()); if (e.textContent !== r) e.textContent = r; });
   document.querySelectorAll('.uhr').forEach(e => e.classList.toggle('knapp', rest() <= 5));
@@ -302,12 +321,15 @@ const T = {
   schaetz() { const z = alsZahl(feld('sz')); if (isNaN(z)) { meldung = 'Gib eine Zahl ein.'; return zeichne(); } meldung = ''; antworte(z); },
   tab(d) { formLesen(); tab = d.id; zeichne(true); },
   start(d) { const f = frage(d.id); if (!spieler().length) return alert('Es spielt noch niemand mit.'); if (D.done[f.id] && !confirm('Diese Runde nochmals spielen? Die Punkte daraus werden ersetzt.')) return; starte(f).catch(fehler); window.scrollTo(0, 0); },
+  liste() { liste = !liste; zeichne(true); },
+  auto() { if (!spieler().length) return alert('Es spielt noch niemand mit.'); const n = naechste(), los = ['frage', 'aufloesung', 'rangliste'].indexOf(D.state.phase) < 0; if (!n) return alert('Alle Fragen sind gespielt.'); wurzel.child('auto').set(true).then(() => los ? starte(n) : null).catch(fehler); },
+  pause() { wurzel.child('auto').remove().catch(fehler); },
   loese() { loese(D.state).catch(fehler); },
   phase(d) { wurzel.child('state').set({ phase:d.p, item:d.p === 'rangliste' && D.state.item || null }).catch(fehler); },
   count(d) { let bis = uhr() + 1000 * d.s; if (d.s === '0') { const m = new Date(uhr()); m.setHours(24, 0, 0, 0); bis = m.getTime(); } wurzel.child('state').set({ phase:'count', bis }).catch(fehler); window.scrollTo(0, 0); },
   raus(d) { if (confirm(`${D.players[d.id].n} entfernen?`)) wurzel.child('players/' + d.id).remove().catch(fehler); },
-  null() { if (confirm('Alle Punkte löschen und von vorne beginnen?')) wurzel.update({ answers:null, done:null, state:{ phase:'lobby' } }).catch(fehler); },
-  leer() { if (confirm('Alle Leute und Punkte löschen?')) wurzel.update({ players:null, answers:null, done:null, state:{ phase:'lobby' } }).catch(fehler); },
+  null() { if (confirm('Alle Punkte löschen und von vorne beginnen?')) wurzel.update({ answers:null, done:null, auto:null, state:{ phase:'lobby' } }).catch(fehler); },
+  leer() { if (confirm('Alle Leute und Punkte löschen?')) wurzel.update({ players:null, answers:null, done:null, auto:null, state:{ phase:'lobby' } }).catch(fehler); },
   fneu() { form = { typ:'quiz', t:'', o:['', '', '', ''], r:null, z:'', e:'' }; meldung = ''; zeichne(true); },
   fweg() { form = null; meldung = ''; zeichne(true); },
   ftyp(d) { formLesen(); form.typ = d.id; zeichne(true); },
@@ -336,7 +358,7 @@ let offT = null;
 db.ref('.info/connected').on('value', s => { clearTimeout(offT); if (s.val()) document.getElementById('offline').hidden = true; else offT = setTimeout(() => { document.getElementById('offline').hidden = false; }, 4000); });
 wurzel.on('value', s => {
   const v = s.val() || {}; da = true;
-  D = { players:v.players || {}, answers:v.answers || {}, done:v.done || {}, custom:v.custom || {}, state:v.state || { phase:'lobby' } };
+  D = { players:v.players || {}, answers:v.answers || {}, done:v.done || {}, custom:v.custom || {}, auto:v.auto === true, state:v.state || { phase:'lobby' } };
   phasenwechsel(); takt();
 }, () => { app.innerHTML = '<main class="h"><div class="mitte"><div class="riesig">🔒</div><h1>Das Spiel ist noch nicht offen</h1><p>Die Datenbank lässt noch niemanden hinein. Gib bitte Michèle Bescheid.</p></div></main>'; da = false; });
 setInterval(takt, 250);
