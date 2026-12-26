@@ -749,10 +749,15 @@
         <div class="settings-card">
             <h2>Einstellungen</h2>
             <p id="app-version" style="font-weight:700;color:var(--text);"></p>
-            <p>Hier richtest du die KI-Funktionen ein. API-Key wird nur lokal auf diesem Gerät gespeichert (im Browser, nicht synchronisiert).</p>
+            <p>Ein Schlüssel reicht für die ganze Familie. Er liegt in eurer Datenbank hinter dem Login und gilt auf allen Handys.</p>
 
-            <label for="api-key-input">Anthropic API-Key <span class="ai-status" id="ai-status">…</span></label>
+            <label for="api-key-input">KI-Schlüssel (Anthropic) <span class="ai-status" id="ai-status">…</span></label>
             <input type="password" id="api-key-input" placeholder="sk-ant-…" autocomplete="off">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+                <button class="ghost-btn" onclick="shareApiKey()">Für alle speichern</button>
+                <button class="ghost-btn" onclick="removeApiKey()">Schlüssel entfernen</button>
+            </div>
+            <p id="key-info" role="status" style="margin-top:8px;margin-bottom:0;"></p>
             <p style="margin-top:6px;margin-bottom:0;">
                 <a class="ai-link" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Key erstellen auf console.anthropic.com</a>
             </p>
@@ -780,10 +785,10 @@
                 <summary>Über die KI-Features</summary>
                 <p>
                     <strong>Mikrofon (gratis):</strong> Der Browser wandelt deine Stimme in Text um und schickt den Ton dafür je nach Browser an seinen Anbieter, zum Beispiel Google. In der Packliste sprichst du über das Mikrofon der Handytastatur.<br><br>
-                    <strong>Foto → Einkauf (mit API-Key):</strong> Kassenzettel oder Liste fotografieren, Claude liest die Items aus und schlägt Einträge vor.<br><br>
-                    <strong>Kühlschrank → Znacht (mit API-Key):</strong> Kühlschrank fotografieren, Claude schlägt drei Low-Carb-Znacht vor. Das Foto geht dafür an Anthropic und wird in der App nicht gespeichert.<br><br>
-                    <strong>Menü-Vorschlag (mit API-Key):</strong> Claude generiert einen Wochenplan basierend auf Saison und schon geplanten Mahlzeiten.<br><br>
-                    Kosten pro Anfrage: ein paar Rappen. API-Key wird nur lokal gespeichert.
+                    <strong>Foto → Einkauf (mit KI-Schlüssel):</strong> Kassenzettel oder Liste fotografieren, Claude liest die Items aus und schlägt Einträge vor.<br><br>
+                    <strong>Kühlschrank → Znacht (mit KI-Schlüssel):</strong> Kühlschrank fotografieren, Claude schlägt drei Low-Carb-Znacht vor. Das Foto geht dafür an Anthropic und wird in der App nicht gespeichert.<br><br>
+                    <strong>Menü-Vorschlag (mit KI-Schlüssel):</strong> Claude generiert einen Wochenplan basierend auf Saison und schon geplanten Mahlzeiten.<br><br>
+                    Kosten pro Anfrage: ein paar Rappen, abgerechnet über das Konto, zu dem der Schlüssel gehört. Wer hier angemeldet ist, könnte den Schlüssel technisch auslesen. Gebt den Login darum nicht weiter.
                 </p>
             </details>
         </div>
@@ -1099,14 +1104,16 @@
     // ============================================================
     // CONSTANTS – v2 nutzt eigene Storage Keys + Firebase Pfad
     // ============================================================
-    const APP_VERSION = 'v2.24.0';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
+    const APP_VERSION = 'v2.25.0';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
     const STORAGE_KEY = 'familieHeineckeAppV2';
     const USER_KEY = 'familieHeineckeUserV2';
     const THEME_KEY = 'familieHeineckeThemeV2';
     const SORT_KEY = 'familieHeineckeSortV2';      // saved manual sort orders
     const INSTALL_DISMISS_KEY = 'familieHeineckeInstallDismissedV2';
     const FIREBASE_REF = 'familyApp';
-    const API_KEY_STORAGE = 'familieHeineckeApiKeyV2';
+    const API_KEY_STORAGE = 'familieHeineckeApiKeyV2';       // früher: Schlüssel nur auf diesem Gerät
+    const AUTO_MENU_KEY = 'familieHeineckeAutoMenueV2';    // dieses Handy plant das Wochenmenü automatisch
+    const SHARED_KEY = '_schluessel';
     const OUTBOX_KEY = 'familieHeineckeOutboxV2:';    // + TAB_ID: Änderungen, die der Server noch nicht bestätigt hat
     const DEVICE_KEY = 'familieHeineckeGeraetV2';
     const FRIDGE_KEY = 'familieHeineckeKuehlschrankV2';   // letzte Znacht-Ideen, nur auf diesem Gerät
@@ -1125,6 +1132,7 @@
     let db = null;
     let dbRef = null;
     let firebaseReady = false;
+    let sharedKey = '';                 // gemeinsamer KI-Schlüssel, nur im Arbeitsspeicher
     let firstSyncHandled = false;
     let currentUser = localStorage.getItem(USER_KEY) || null;
     let currentTab = 'dashboard';
@@ -1665,6 +1673,8 @@
         remote = JSON.parse(JSON.stringify(remote));
         const marks = isTree(remote._sync) ? remote._sync : {};
         delete remote._sync;
+        setSharedKey(remote[SHARED_KEY]);
+        delete remote[SHARED_KEY];
         cloudState = JSON.parse(JSON.stringify(remote));
         const oldFormat = convertOldLists(remote);
         if (!firebaseReady) {
@@ -4046,7 +4056,8 @@
     }
 
     function openSettings() {
-        document.getElementById('api-key-input').value = localStorage.getItem(API_KEY_STORAGE) || '';
+        document.getElementById('api-key-input').value = '';
+        document.getElementById('key-info').textContent = '';
         document.getElementById('settings-user').value = currentUser || 'Michèle';
         updateAiStatusBadge();
         document.getElementById('app-version').textContent = 'Version ' + APP_VERSION.slice(1);
@@ -4056,12 +4067,6 @@
         document.getElementById('settings-overlay').classList.remove('show');
     }
     function saveSettings() {
-        const key = document.getElementById('api-key-input').value.trim();
-        if (key) {
-            localStorage.setItem(API_KEY_STORAGE, key);
-        } else {
-            localStorage.removeItem(API_KEY_STORAGE);
-        }
         const user = document.getElementById('settings-user').value;
         if (user && user !== currentUser) {
             currentUser = user;
@@ -4076,16 +4081,49 @@
     function updateAiStatusBadge() {
         const badge = document.getElementById('ai-status');
         if (!badge) return;
-        const hasKey = !!localStorage.getItem(API_KEY_STORAGE);
-        badge.textContent = hasKey ? 'aktiv' : 'fehlt';
+        const hasKey = !!getApiKey();
+        badge.textContent = sharedKey ? 'aktiv für alle' : hasKey ? 'nur auf diesem Gerät' : 'fehlt';
         badge.className = 'ai-status ' + (hasKey ? 'on' : 'off');
     }
+    // Gemeinsamer KI-Schlüssel: liegt unter familyApp/_schluessel, lesbar nur für freigeschaltete Konten
+    function setSharedKey(key) {
+        sharedKey = typeof key === 'string' ? key : '';
+        updateAiStatusBadge();
+    }
+
+    // Ohne Eingabe wird der Schlüssel geteilt, der bisher nur auf diesem Gerät liegt
+    function shareApiKey() {
+        const input = document.getElementById('api-key-input'), info = document.getElementById('key-info');
+        const key = input.value.trim() || localStorage.getItem(API_KEY_STORAGE) || '';
+        if (!/^sk-ant-[\w-]{20,}$/.test(key)) { info.textContent = 'Der Schlüssel beginnt mit sk-ant-. Bitte ganz einfügen.'; return; }
+        if (!firebaseReady || !dbConnected) { info.textContent = 'Keine Verbindung. Bitte später nochmals.'; return; }
+        info.textContent = 'Wird gespeichert …';
+        dbRef.child(SHARED_KEY).set(key).then(() => {
+            if (localStorage.getItem(API_KEY_STORAGE)) storeLocal(AUTO_MENU_KEY, '1', true);
+            localStorage.removeItem(API_KEY_STORAGE);
+            input.value = '';
+            info.textContent = 'Gespeichert ✓ Gilt jetzt auf allen Handys.';
+            updateAiStatusBadge();
+        }).catch(() => { info.textContent = 'Das hat nicht geklappt. Bitte nochmals versuchen.'; });
+    }
+
+    function removeApiKey() {
+        const info = document.getElementById('key-info');
+        if (!firebaseReady || !dbConnected) { info.textContent = 'Keine Verbindung. Bitte später nochmals.'; return; }
+        if (!confirm('KI-Schlüssel auf allen Handys entfernen?')) return;
+        dbRef.child(SHARED_KEY).remove().then(() => {
+            localStorage.removeItem(API_KEY_STORAGE);
+            info.textContent = 'Entfernt.';
+            updateAiStatusBadge();
+        }).catch(() => { info.textContent = 'Das hat nicht geklappt. Bitte nochmals versuchen.'; });
+    }
+
     function getApiKey() {
-        return localStorage.getItem(API_KEY_STORAGE);
+        return sharedKey || localStorage.getItem(API_KEY_STORAGE);
     }
     function requireApiKey(action) {
         if (!getApiKey()) {
-            showToast('API-Key fehlt – ⚙️ oben rechts', () => openSettings(), 6000, 'Öffnen');
+            showToast('KI-Schlüssel fehlt – ⚙️ oben rechts', () => openSettings(), 6000, 'Öffnen');
             return false;
         }
         return true;
@@ -5196,6 +5234,8 @@
     async function autoGenerateNextWeek() {
         if (autoGenRunning) return;
         if (!getApiKey()) return;                     // ohne Schlüssel still nichts tun
+        // Nur das Handy, das den Schlüssel schon früher hatte: sonst planen mehrere gleichzeitig
+        if (!localStorage.getItem(API_KEY_STORAGE) && !localStorage.getItem(AUTO_MENU_KEY)) return;
         const weekKey = getWeekKey(1);                // nächste Woche
         const existing = appData.menu[weekKey] || {};
         const hasContent = Object.values(existing).some(m => m && (((m.zmittag || '').trim()) || ((m.znacht || '').trim())));
