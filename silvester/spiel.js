@@ -6,11 +6,11 @@ const LOKAL = location.hostname === 'localhost';
 const app = document.getElementById('app');
 const EMO = ['🥳','🦊','🐻','🐼','🦄','🐸','🐙','🦖','🐧','🦁','🐨','🐝','🦉','🐳','🍀','🌟','🚀','🎸'];
 const FORM = ['▲','●','■','★'];
-const ART = { quiz:['Quiz','f1'], schaetz:['Schätzen','f3'], wer:['Wer von uns?','f4'], alle:['Alle zusammen','f0'], duell:['Bühne frei','f2'] };
-const DAUER = { quiz:35, schaetz:50, wer:40, alle:45, duell:60 };
+const ART = { quiz:['Quiz','f1'], schaetz:['Schätzen','f3'] };
+const DAUER = { quiz:35, schaetz:50 };
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const zahl = n => String(Math.round(n * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
+const zahl = n => { const t = String(Math.round(n * 100) / 100); return Math.abs(n) < 10000 ? t : t.replace(/\B(?=(\d{3})+(?!\d))/g, '’'); };
 const zufall = n => { const a = new Uint32Array(n), z = 'abcdefghjkmnpqrstuvwxyz23456789'; crypto.getRandomValues(a); return Array.from(a, x => z[x % z.length]).join(''); };
 const merk = { hol:k => { try { return localStorage.getItem('silv_' + k); } catch (e) { return null; } }, setz:(k, v) => { try { localStorage.setItem('silv_' + k, v); } catch (e) {} } };
 
@@ -59,14 +59,6 @@ function punkteFuer(f) {
     const ab = id => Math.abs(a[id].a - f.z);
     ids.forEach(id => { const rang = ids.filter(x => ab(x) < ab(id)).length; aus[id] = ab(id) === 0 ? 200 : [150, 100, 75][rang] || 25; });
   }
-  if (f.typ === 'wer') {
-    const z = {}; ids.forEach(id => { z[a[id].a] = (z[a[id].a] || 0) + 1; });
-    const max = Math.max(0, ...Object.values(z));
-    ids.forEach(id => { if (z[a[id].a] === max) aus[id] = 75; });
-    Object.keys(z).forEach(id => { if (z[id] === max && D.players[id]) aus[id] = (aus[id] || 0) + 50; });
-  }
-  if (f.typ === 'alle') ids.forEach(id => { aus[id] = 100; });
-  if (f.typ === 'duell') Object.keys(d.win || {}).forEach(id => { if (D.players[id]) aus[id] = 150; });
   return aus;
 }
 function rangliste() {
@@ -83,25 +75,12 @@ const stimmenAn = (f, i) => Object.values(D.answers[f.id] || {}).filter(x => x.a
 function starte(f) {
   const st = { phase:'frage', item:f.id, start:JETZT, dur:f.s || DAUER[f.typ] };
   const neu = {}; neu['answers/' + f.id] = null; neu['done/' + f.id] = null;
-  if (f.typ === 'duell') {
-    st.duell = ziehe(f.n || 2); if (f.geheim) st.geheim = f.geheim[Math.floor(Math.random() * f.geheim.length)];
-    gewinner = {};
-  }
   neu.state = st;
   return wurzel.update(neu);
-}
-let gewinner = {};
-function ziehe(n) {
-  const dran = {}; Object.keys(D.done).forEach(id => { Object.keys(D.done[id].dran || {}).forEach(p => { dran[p] = (dran[p] || 0) + 1; }); });
-  const misch = l => l.map(p => [Math.random() + (dran[p.id] || 0) * 10, p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  const alle = misch(spieler()); if (!alle.length) return {};
-  const raus = {}; alle.slice(0, n).forEach(p => { raus[p.id] = true; });
-  return raus;
 }
 function loese(st) {
   /* Fernseher und Leitung dürfen beide auflösen; die Transaktion lässt nur einmal zu */
   const eintrag = { at:JETZT, start:st.start, dur:st.dur };
-  if (st.duell) { eintrag.dran = st.duell; eintrag.win = Object.keys(gewinner).length ? Object.assign({}, gewinner) : null; }
   return wurzel.child('done/' + st.item).set(eintrag).then(() => wurzel.child('state').transaction(s => {
     if (s === null) return s;
     if (s.phase !== 'frage' || s.item !== st.item) return;
@@ -111,9 +90,9 @@ function loese(st) {
 let loest = '';
 function automatisch() {
   const st = D.state; if (st.phase !== 'frage') return;
-  const f = frage(st.item); if (!f || f.typ === 'duell' || !st.start) return;
+  const f = frage(st.item); if (!f || !st.start) return;
   const a = D.answers[f.id] || {}, soll = spieler();
-  const fertig = f.typ !== 'alle' && soll.length > 0 && soll.every(p => a[p.id]);
+  const fertig = soll.length > 0 && soll.every(p => a[p.id]);
   const vorbei = uhr() > st.start + (st.dur + 1) * 1000;
   const k = st.item + st.start;
   if ((fertig || vorbei) && loest !== k) { loest = k; loese(st).catch(() => { loest = ''; }); }
@@ -133,23 +112,17 @@ function handy() {
   const f = st.item && frage(st.item);
   if (st.phase === 'frage' && f) {
     const a = (D.answers[f.id] || {})[ich], h = `<h2>${esc(f.t)}</h2>`;
-    if (f.typ === 'duell') {
-      if ((st.duell || {})[ich]) return rahmen(`<div class="mitte"><div class="riesig">🎤</div><h1>Du bist dran!</h1><p>${esc(f.t)}</p>${st.geheim ? `<p>Dein Begriff, nicht verraten:</p><div class="geheim">${esc(st.geheim)}</div>` : ''}</div>`);
-      return mitte('👏', 'Schau zu und feuere an!', '');
-    }
     if (rest() === 0 && !a) return mitte('⏰', 'Zeit vorbei', 'Die nächste Runde kommt gleich.');
     const zu = a ? ' zu' : '', dis = a ? 'disabled' : '';
     const danke = a ? '<p class="klein" role="status">Gespeichert. Schau auf den Fernseher.</p>' : '';
     if (f.typ === 'quiz') return rahmen(h + `<div class="antw${zu}">${f.o.map((_, i) => `<button class="f${i}" data-t="antwort" data-a="${i}" ${dis} aria-pressed="${!!a && a.a === i}"><span class="zeichen">${FORM[i]}</span>${esc(f.o[i])}</button>`).join('')}</div>` + danke);
-    if (f.typ === 'wer') return rahmen(h + `<div class="leute${zu}">${spieler().map(x => `<button data-t="antwort" data-p="${x.id}" ${dis} aria-pressed="${!!a && a.a === x.id}">${esc(x.e)} ${esc(x.n)}</button>`).join('')}</div>` + danke);
-    if (f.typ === 'schaetz') return rahmen(h + (a ? `<div class="mitte"><div class="riesig">${zahl(a.a)}</div><p>${esc(f.e || '')}</p>${danke}</div>` :
+    return rahmen(h + (a ? `<div class="mitte"><div class="riesig">${zahl(a.a)}</div><p>${esc(f.e || '')}</p>${danke}</div>` :
       `<div><label for="sz">Deine Schätzung${f.e ? ' (' + esc(f.e) + ')' : ''}</label><input class="feld" id="sz" inputmode="decimal" autocomplete="off"></div>${meldung ? `<p class="fehler" role="alert">${esc(meldung)}</p>` : ''}<button class="knopf" data-t="schaetz">Abschicken</button>`));
-    return rahmen(h + (f.i ? `<p>${esc(f.i)}</p>` : '') + `<button class="knopf" data-t="antwort" data-a="1" ${dis}>${a ? 'Geschafft! 🎉' : 'Geschafft!'}</button><p class="klein">Ehrlich tippen. Es gibt 100 Punkte.</p>`);
   }
   if (st.phase === 'aufloesung' && f) {
     const pk = punkteFuer(f)[ich] || 0;
     if (pk) return mitte('🎉', '+' + pk + ' Punkte', `Du bist auf Platz ${ichR.rang}.`);
-    return f.typ !== 'duell' ? mitte('🙈', 'Diesmal keine Punkte', `Du bist auf Platz ${ichR.rang}.`) : mitte('👏', 'Applaus!', `Du bist auf Platz ${ichR.rang}.`);
+    return mitte('🙈', 'Diesmal keine Punkte', `Du bist auf Platz ${ichR.rang}.`);
   }
   if (st.phase === 'rangliste' || st.phase === 'finale') return mitte(ichR.rang < 4 ? ['🥇', '🥈', '🥉'][ichR.rang - 1] : '✨', 'Platz ' + ichR.rang, `${zahl(ichR.pkt)} Punkte`);
   if (st.phase === 'count') return uhr() >= st.bis ? mitte('🎆', 'Prosit Neujahr!', '') : mitte('🥂', 'Schau auf den Fernseher!', 'Zählt alle laut mit.');
@@ -170,14 +143,10 @@ function leitung() {
   const st = D.state, f = st.item && frage(st.item), n = naechste(), l = spieler();
   let j = '';
   const weiter = n ? `<button class="knopf" data-t="start" data-id="${n.id}">Weiter: ${ART[n.typ][0]}</button>` : `<button class="knopf" data-t="phase" data-p="finale">Siegerehrung zeigen</button>`;
-  const vorschau = n ? `<p class="klein">Als Nächstes: ${esc(n.t)}${n.m ? ' (braucht ' + esc(n.m) + ')' : ''}</p>` : '';
+  const vorschau = n ? `<p class="klein">Als Nächstes: ${esc(n.t)}</p>` : '';
   if (st.phase === 'frage' && f) {
     j = `<p class="klein">${ART[f.typ][0]}, läuft noch <span data-rest></span> s</p><h2>${esc(f.t)}</h2>`;
-    if (f.typ === 'duell') {
-      const dr = st.duell || {}, reihe = l.slice().sort((a, b) => (dr[b.id] ? 1 : 0) - (dr[a.id] ? 1 : 0));
-      j += `<p>Auf der Bühne: ${l.filter(p => dr[p.id]).map(p => esc(p.n)).join(' und ') || 'niemand'}</p><p class="klein">Tippe an, wer Punkte bekommt:</p><div class="leute" style="color:var(--ink)">${reihe.map(p => `<button data-t="gew" data-id="${p.id}" aria-pressed="${!!gewinner[p.id]}">${esc(p.e)} ${esc(p.n)}</button>`).join('')}</div>
-      <button class="knopf" data-t="loese">Punkte vergeben</button><button class="knopf hell" data-t="neuziehen">Andere Personen ziehen</button>`;
-    } else j += `<p>${f.typ === 'alle' ? 'Geschafft' : 'Getippt'}: ${l.filter(p => (D.answers[f.id] || {})[p.id]).length} von ${l.length}</p><button class="knopf" data-t="loese">Jetzt auflösen</button>`;
+    j += `<p>Getippt: ${l.filter(p => (D.answers[f.id] || {})[p.id]).length} von ${l.length}</p><button class="knopf" data-t="loese">Jetzt auflösen</button>`;
   } else if (st.phase === 'aufloesung' && f) {
     j = `<p class="klein">Auflösung läuft auf dem Fernseher</p><h2>${esc(f.t)}</h2>${weiter}<button class="knopf hell" data-t="phase" data-p="rangliste">Rangliste zeigen</button>${vorschau}`;
   } else if (st.phase === 'count') {
@@ -186,13 +155,13 @@ function leitung() {
     j = `<h2>${st.phase === 'lobby' ? (l.length === 1 ? '1 Person ist dabei' : l.length + ' Personen sind dabei') : st.phase === 'finale' ? 'Siegerehrung' : 'Rangliste'}</h2>${l.length ? weiter : '<p>Sobald jemand mitspielt, kannst du starten.</p>'}${vorschau}`;
   }
   const t = { spiel:tabSpiel, fragen:tabFragen, leute:tabLeute, links:tabLinks }[tab]();
-  return `<main class="h l"><h1>Spielleitung</h1><section class="jetzt${tab === 'spiel' && !(st.phase === 'frage' && f && f.typ === 'duell') ? ' klebt' : ''}">${j}</section>
+  return `<main class="h l"><h1>Spielleitung</h1><section class="jetzt${tab === 'spiel' ? ' klebt' : ''}">${j}</section>
   <nav class="tabs">${[['spiel', 'Ablauf'], ['fragen', 'Eure Fragen'], ['leute', 'Leute'], ['links', 'Links']].map(x => `<button data-t="tab" data-id="${x[0]}" aria-pressed="${tab === x[0]}">${x[1]}</button>`).join('')}</nav>${t}</main>`;
 }
 function tabSpiel() {
-  return `<div class="zwei"><button class="wahl" data-t="count" data-s="60">Countdown 1 Minute für die Kinder</button><button class="wahl" data-t="count" data-s="0">Countdown bis Mitternacht</button></div>
+  return `<div class="zwei"><button class="wahl" data-t="count" data-s="60">Countdown 1 Minute</button><button class="wahl" data-t="count" data-s="0">Countdown bis Mitternacht</button></div>
   <button class="knopf hell" data-t="phase" data-p="finale">Siegerehrung zeigen</button>
-  <ol class="liste">${alleFragen().map(f => `<li class="${D.done[f.id] ? 'fertig' : ''}"><div><span class="art">${ART[f.typ][0]}${f.klein ? ', mit den Kleinen' : ''}${f.eigen ? ', von euch' : ''}${f.m ? ', braucht ' + esc(f.m) : ''}</span><br>${esc(f.t)}</div><button class="mini" data-t="start" data-id="${f.id}" aria-label="Starten: ${esc(f.t)}">${D.done[f.id] ? 'Nochmals' : 'Start'}</button></li>`).join('')}</ol>`;
+  <ol class="liste">${alleFragen().map(f => `<li class="${D.done[f.id] ? 'fertig' : ''}"><div><span class="art">${ART[f.typ][0]}${f.eigen ? ', von euch' : ''}</span><br>${esc(f.t)}</div><button class="mini" data-t="start" data-id="${f.id}" aria-label="Starten: ${esc(f.t)}">${D.done[f.id] ? 'Nochmals' : 'Start'}</button></li>`).join('')}</ol>`;
 }
 function tabFragen() {
   const eig = alleFragen().filter(f => f.eigen);
@@ -239,14 +208,12 @@ function tv() {
   const wrap = i => `<main class="tv">${i}${ton || D.state.phase === 'finale' ? '' : '<button class="tvstart" data-t="ton">Ton und Vollbild einschalten</button>'}</main>`;
   if (st.phase === 'frage' && f) {
     const a = D.answers[f.id] || {}, ar = ART[f.typ];
-    const kopf = `<div class="tvkopf"><span class="marke ${ar[1]}">${ar[0]}</span>${f.klein ? '<span>Mit den Kleinen</span>' : ''}<span class="uhr" data-rest></span></div>`;
+    const kopf = `<div class="tvkopf"><span class="marke ${ar[1]}">${ar[0]}</span><span class="uhr" data-rest></span></div>`;
     const h = `<h2 class="${f.t.length > 75 ? 'lang' : ''}">${esc(f.t)}</h2>`;
     let u = '';
     if (f.typ === 'quiz') u = `<div class="tvantw">${f.o.map((o, i) => `<div class="f${i}"><span class="zeichen">${FORM[i]}</span>${esc(o)}</div>`).join('')}</div>`;
-    else if (f.typ === 'duell') u = `<div class="gross" style="font-size:9vh">${l.filter(p => (st.duell || {})[p.id]).map(p => esc(p.e + ' ' + p.n)).join(f.n > 1 ? ' gegen ' : ' ')}</div>${f.i ? `<p class="tvinfo">${esc(f.i)}</p>` : ''}`;
-    else if (f.i && f.typ === 'alle') u = `<p class="tvinfo" style="font-size:4.4vh">${esc(f.i)}</p>`;
     const soll = l, hat = soll.filter(p => a[p.id]).length;
-    const fuss = f.typ === 'duell' ? '' : `<p class="tvinfo">${f.typ === 'alle' ? `Geschafft: ${hat}` : `Getippt: ${hat} von ${soll.length}`}</p>`;
+    const fuss = `<p class="tvinfo">Getippt: ${hat} von ${soll.length}</p>`;
     return wrap(kopf + `<div class="fl">${h}${u}</div>${fuss}`);
   }
   if (st.phase === 'aufloesung' && f) {
@@ -255,10 +222,7 @@ function tv() {
     if (f.typ === 'quiz') u = `<div class="tvantw">${f.o.map((o, i) => `<div class="f${i} ${i === f.r ? '' : 'aus'}"><span class="zeichen">${i === f.r ? '✓' : FORM[i]}</span>${esc(o)}<span class="wieviel">${stimmenAn(f, i)}</span></div>`).join('')}</div>`;
     if (f.typ === 'schaetz') { const best = Object.keys(a).filter(id => pk[id]).sort((x, y) => Math.abs(a[x].a - f.z) - Math.abs(a[y].a - f.z)).slice(0, 3);
       u = `<div class="gross">${zahl(f.z)} ${esc(f.e || '')}</div><div class="wer">${best.map(id => `<span>${name(id)}: ${zahl(a[id].a)}</span>`).join('')}</div>`; }
-    if (f.typ === 'wer') { const z = {}; Object.values(a).forEach(x => { z[x.a] = (z[x.a] || 0) + 1; }); const o = Object.keys(z).filter(id => D.players[id]).sort((x, y) => z[y] - z[x]).slice(0, 4);
-      u = o.length ? `<div class="tvantw">${o.map((id, i) => `<div class="${z[id] === z[o[0]] ? 'f4' : 'f4 aus'}">${name(id)}<span class="wieviel">${z[id]}</span></div>`).join('')}</div>` : '<p>Niemand hat abgestimmt.</p>'; }
-    if (f.typ === 'alle' || f.typ === 'duell') { const g = Object.keys(pk); u = `<div class="gross" style="font-size:9vh">${f.typ === 'alle' ? 'Geschafft haben es:' : g.length === 1 ? 'Gewonnen hat:' : 'Gewonnen haben:'}</div><div class="wer">${g.map(id => `<span>${name(id)}</span>`).join('') || 'Diesmal niemand'}</div>`; }
-    return wrap(`<div class="tvkopf"><span class="marke ${ART[f.typ][1]}">Auflösung</span></div><div class="fl"><h2 class="${f.t.length > 75 ? 'lang' : ''}">${esc(f.t)}</h2>${u}${f.i && f.typ !== 'alle' ? `<p class="tvinfo" style="font-size:4vh">${esc(f.i)}</p>` : ''}</div>`);
+    return wrap(`<div class="tvkopf"><span class="marke ${ART[f.typ][1]}">Auflösung</span></div><div class="fl"><h2 class="${f.t.length > 75 ? 'lang' : ''}">${esc(f.t)}</h2>${u}${f.i ? `<p class="tvinfo" style="font-size:4vh">${esc(f.i)}</p>` : ''}</div>`);
   }
   if (st.phase === 'rangliste') { const pk = f && D.done[f.id] ? punkteFuer(f) : null; return wrap(`<h1>Rangliste</h1><div class="miniqr">${qr(LINK.handy)}</div><div class="fl">${tafel(rangliste(), 14, pk)}</div>`); }
   if (st.phase === 'finale') { const r = rangliste(), b = [r[1], r[0], r[2]], hoch = ['46vh', '58vh', '38vh'], fb = ['f1', 'f0', 'f2'];
@@ -334,13 +298,11 @@ const T = {
     meldung = ''; merk.setz('ich_' + raum, ich); const alt = D.players[ich]; bearbeite = false;
     wurzel.child('players/' + ich).set({ n:entw.n.slice(0, 16), e:entw.e, j:alt ? alt.j : JETZT }).catch(fehler); wach();
   },
-  antwort(d) { if ((D.answers[D.state.item] || {})[ich]) return; antworte(d.p || +d.a); },
+  antwort(d) { if ((D.answers[D.state.item] || {})[ich]) return; antworte(+d.a); },
   schaetz() { const z = alsZahl(feld('sz')); if (isNaN(z)) { meldung = 'Gib eine Zahl ein.'; return zeichne(); } meldung = ''; antworte(z); },
   tab(d) { formLesen(); tab = d.id; zeichne(true); },
   start(d) { const f = frage(d.id); if (!spieler().length) return alert('Es spielt noch niemand mit.'); if (D.done[f.id] && !confirm('Diese Runde nochmals spielen? Die Punkte daraus werden ersetzt.')) return; starte(f).catch(fehler); window.scrollTo(0, 0); },
   loese() { loese(D.state).catch(fehler); },
-  gew(d) { if (gewinner[d.id]) delete gewinner[d.id]; else gewinner[d.id] = true; zeichne(true); },
-  neuziehen() { const f = frage(D.state.item); gewinner = {}; wurzel.child('state').update({ duell:ziehe(f.n || 2), start:JETZT }).catch(fehler); },
   phase(d) { wurzel.child('state').set({ phase:d.p, item:d.p === 'rangliste' && D.state.item || null }).catch(fehler); },
   count(d) { let bis = uhr() + 1000 * d.s; if (d.s === '0') { const m = new Date(uhr()); m.setHours(24, 0, 0, 0); bis = m.getTime(); } wurzel.child('state').set({ phase:'count', bis }).catch(fehler); window.scrollTo(0, 0); },
   raus(d) { if (confirm(`${D.players[d.id].n} entfernen?`)) wurzel.child('players/' + d.id).remove().catch(fehler); },
