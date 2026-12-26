@@ -32,9 +32,23 @@ db.ref('.info/serverTimeOffset').on('value', s => { versatz = s.val() || 0; });
 const serverzeit = () => Date.now() + versatz;
 
 function stoerung(text) { $('stoerung').textContent = text || ''; zeig('stoerung', !!text); }
-function keinZugriff(e) {
+let geprueft = false;
+async function keinZugriff(e) {
   console.warn('Hausruf:', e);
-  stoerung('Kei Zuegriff uf d Datebank. Entweder fehled d Regle für de Hausruef no, oder das Login ghört nöd zur Familie.');
+  if (geprueft) return;
+  geprueft = true;
+  // Nach einem abgelehnten Zugriff bleiben die Abos tot: warten, bis es geht, dann neu laden
+  setInterval(() => HR.child('geraet').once('value').then(() => location.reload()).catch(() => {}), 6000);
+  const familie = await db.ref('familyApp/_sync/hausrufTest').once('value').then(() => true, () => false);
+  const user = firebase.auth().currentUser;
+  stoerung(familie
+    ? 'S Login stimmt, aber bi Firebase sind d Regle für de Hausruef nonig aktiv. Sobald si veröffentlicht sind, gaht\'s da vo sälber wiiter.'
+    : `S Login ${user ? user.email : ''} isch nöd für d Familie freigschaltet. Bitte s Login vo de Familie-App näh.`);
+  if (!familie) {
+    const b = document.createElement('button');
+    b.className = 'leise'; b.textContent = 'Abmälde'; b.onclick = () => firebase.auth().signOut();
+    $('stoerung').append(b);
+  }
 }
 
 // ---------- Login ----------

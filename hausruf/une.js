@@ -17,7 +17,7 @@ function rufGilt() {
 
 // ---------- Lebenszeichen ----------
 function lebenszeichen() {
-  if (!an || !verbunden) return;
+  if (!an || !verbunden || geprueft) return; // ohne Zugriff ist das Gerät taub und darf nicht «parat» melden
   ich.set({
     seen: JETZT, an: true, offe: !document.hidden, ton: tonLaeuft(),
     akku: akku ? Math.round(akku.level * 100) : null, laden: akku ? akku.charging : null
