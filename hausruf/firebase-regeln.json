@@ -1,0 +1,26 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "members": { ".read": false, ".write": false },
+    "familyApp": {
+      ".read":  "auth != null && root.child('members').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('members').child(auth.uid).val() === true",
+      ".validate": "newData.hasChildren()"
+    },
+    "hausruf": {
+      ".read":  "auth != null && root.child('members').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('members').child(auth.uid).val() === true",
+      "stimm": { "$richtig": { "$id": { "d": { ".validate": "newData.isString() && newData.val().length <= 800000" } } } }
+    },
+    "silvester": {
+      "$raum": {
+        ".read":  "$raum.matches(/^[a-z0-9]{12,40}$/) && now < 1799103600000",
+        ".write": "$raum.matches(/^[a-z0-9]{12,40}$/) && now < 1799103600000",
+        ".validate": "newData.hasChildren()",
+        "players": { "$p": { ".validate": "newData.child('n').isString() && newData.child('n').val().length <= 16" } },
+        "custom": { "$f": { "t": { ".validate": "newData.isString() && newData.val().length <= 160" } } }
+      }
+    }
+  }
+}

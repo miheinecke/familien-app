@@ -1,0 +1,8 @@
+{
+  "id": "./une.html", "name": "Alex-Phone", "short_name": "Alex-Phone", "start_url": "./une.html", "scope": "./",
+  "display": "fullscreen", "background_color": "#000000", "theme_color": "#000000", "lang": "de-CH",
+  "icons": [
+    { "src": "icons/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "icons/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+  ]
+}

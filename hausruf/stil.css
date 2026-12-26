@@ -1,0 +1,83 @@
+@font-face{font-family:'Familjen Grotesk';src:url(../v2/fonts/familjen-grotesk-latin.woff2) format('woff2');font-weight:400 700;font-display:swap}
+:root{--ink:#17261F;--gelb:#FFD36B;--lachs:#FFA48F;--blau:#9CCBF2;--mint:#93D9B7;--leise:#EDF1EE;--grau:#56635C}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Familjen Grotesk',system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.3;min-height:100vh;min-height:100dvh;overflow-wrap:break-word}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{filter:brightness(.93)}
+:focus-visible{outline:3px solid #2F6FB0;outline-offset:3px}
+h1{line-height:1.1;letter-spacing:-.01em;text-wrap:balance}
+
+#login{max-width:420px;margin:0 auto;padding:12vh 22px 30px;display:grid;gap:10px}
+#login p{margin-bottom:12px;color:var(--grau)}
+#login label{font-weight:600}
+#login input{padding:15px 16px;border:2px solid var(--ink);border-radius:16px;font-size:18px;background:#fff;color:var(--ink);margin-bottom:8px;width:100%}
+.voll{padding:17px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:19px}
+.voll:disabled{opacity:.5}
+.fehler,#login p.fehler{background:#FBE3E0;color:#8C1D18;border-radius:14px;padding:12px 14px;font-weight:600}
+#stoerung{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:9}
+
+.rede{width:100%;min-height:92px;border-radius:28px;background:var(--ink);color:#fff;font-weight:700;font-size:24px;padding:14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;font-variant-numeric:tabular-nums}
+.rede[data-phase=nimmt]{background:#B3261E;color:#fff}
+.rede[data-phase=holt],.rede[data-phase=schickt]{opacity:.6}
+.leise{background:var(--leise);border-radius:999px;padding:12px 20px;font-weight:600}
+#funkstand{min-height:1.4em;text-align:center;color:var(--grau)}
+
+/* Oben */
+.obe main{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+#geraet{padding:13px 16px;border-radius:16px;font-weight:600}
+#geraet.ja{background:#DDF2E6;color:#1B6B45}#geraet.halb{background:#FDEBCF;color:#7A4200}#geraet.nei{background:#FBE3E0;color:#8C1D18}
+#chnoepf{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:320px}
+#chnoepf button{border-radius:28px;font-weight:700;font-size:22px;line-height:1.15;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#chnoepf span{font-size:52px;line-height:1}
+#ruf{flex:1;border-radius:28px;padding:26px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:var(--gelb);min-height:320px}
+#ruf[data-art=antwort]{background:var(--mint)}#ruf[data-art=nei]{background:var(--lachs)}#ruf[data-art=wartet]{background:var(--leise)}
+#rufart{font-weight:600;font-size:18px}
+#rufstand{font-size:38px;font-weight:700;line-height:1.1;text-wrap:balance}
+#rufdetail{font-size:18px;font-variant-numeric:tabular-nums}
+#rufende{margin-top:14px;background:var(--ink);color:#fff;border-radius:999px;padding:15px 34px;font-weight:700;font-size:18px}
+#funk{display:grid;gap:10px;justify-items:center}
+#funkstand .leise{margin:0}
+#post{width:100%;background:var(--blau);border-radius:22px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600}
+#post button{background:var(--ink);color:#fff;border-radius:999px;padding:12px 20px;font-weight:700}
+.name{font-size:15px;color:var(--grau);text-align:center}
+.name input{width:7em;border:0;border-bottom:2px solid #C5CFC9;padding:6px 2px;font-weight:600;font-size:16px;text-align:center;border-radius:0;background:none}
+
+/* Unten: schwarz, damit es nachts nicht leuchtet */
+.une{background:#000;color:#fff;overflow:hidden}
+.une #login{background:#fff;color:var(--ink);max-width:none;min-height:100dvh;align-content:start}
+#start{position:fixed;inset:0;width:100%;background:var(--mint);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font-size:20px}
+#start b{font-size:min(16vw,84px);line-height:1}
+.une main{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));gap:14px}
+.une main>section{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(3vh,20px);text-align:center}
+#uhr{color:#6F7F77}
+#zeit{font-size:min(26vw,30vh);font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+#netz{color:var(--gelb);font-weight:600;font-size:18px;margin-top:8px}
+.une footer{display:grid;gap:8px;justify-items:center}
+.une #funkstand{color:#B9C6BF}
+.une .rede{background:#1E2A24;color:#C4D1CA;min-height:72px;font-size:20px}
+.une .rede[data-phase=nimmt]{background:#B3261E;color:#fff}
+.une .leise{color:var(--ink)}
+#alarmbild{font-size:min(26vw,20vh);line-height:1}
+#alarmtext,#stimmtext,#mercitext{font-size:min(13vw,72px)}
+#alarmvon{font-size:22px;font-weight:600}
+#antworte,#stimmchnoepf{width:100%;max-width:620px;display:grid;gap:12px}
+#antworte button,#stimmchnoepf button{background:#fff;color:var(--ink);border-radius:24px;padding:min(2.6vh,22px) 16px;font-weight:700;font-size:min(6.4vw,30px);line-height:1.1}
+[data-sicht=merci]{background:#1B6B45}
+/* Höchstens zweimal pro Sekunde blinken: schnelleres Flackern kann Anfälle auslösen */
+[data-sicht=alarm]{animation:blink 1s steps(1) infinite}
+[data-sicht=alarm][data-art=kafi]{animation-name:blinkblau}
+[data-sicht=alarm][data-art=alex]{animation:disco 2s steps(1) infinite}
+[data-sicht=stimm]{animation:blinkblau 1.6s steps(1) infinite}
+[data-sicht=stimm].redt{animation:none;background:#1F5E94}
+@keyframes blink{0%{background:#D3170B}50%{background:#3A0502}}
+@keyframes blinkblau{0%{background:#1F6FB5}50%{background:#0A2338}}
+@keyframes disco{0%{background:#D3170B}25%{background:#5B2FB0}50%{background:#0B6E4F}75%{background:#B0186E}}
+@media (orientation:landscape) and (max-height:520px){
+  #antworte,#stimmchnoepf{grid-auto-flow:column;grid-auto-columns:1fr;max-width:none}
+  #antworte button{font-size:20px}
+  #alarmbild{display:none}
+  .une .rede{min-height:54px}
+}

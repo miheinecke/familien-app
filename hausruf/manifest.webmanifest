@@ -1,0 +1,8 @@
+{
+  "id": "./index.html", "name": "Hausruef", "short_name": "Hausruef", "start_url": "./index.html", "scope": "./",
+  "display": "standalone", "background_color": "#17261F", "theme_color": "#17261F", "lang": "de-CH",
+  "icons": [
+    { "src": "icons/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "icons/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+  ]
+}
