@@ -7,7 +7,7 @@ const app = document.getElementById('app');
 const EMO = ['🥳','🦊','🐻','🐼','🦄','🐸','🐙','🦖','🐧','🦁','🐨','🐝','🦉','🐳','🍀','🌟','🚀','🎸'];
 const FORM = ['▲','●','■','★'];
 const ART = { quiz:['Quiz','f1'], schaetz:['Schätzen','f3'] };
-const DAUER = { quiz:35, schaetz:50 };
+const DAUER = { quiz:40, schaetz:60 };
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const zahl = n => { const t = String(Math.round(n * 100) / 100); return Math.abs(n) < 10000 ? t : t.replace(/\B(?=(\d{3})+(?!\d))/g, '’'); };
@@ -38,112 +38,69 @@ let versatz = 0;
 db.ref('.info/serverTimeOffset').on('value', s => { versatz = s.val() || 0; });
 const uhr = () => Date.now() + versatz;
 
-let D = { players:{}, answers:{}, done:{}, custom:{}, state:{ phase:'lobby' } };
+let D = { players:{}, answers:{}, custom:{}, state:{ phase:'offen' }, ab:0 };
 let da = false, letzte = '';
 
-/* ---------- Spielregeln ---------- */
-function alleFragen() {
-  const eigene = Object.keys(D.custom).map(id => Object.assign({ id, eigen:true }, D.custom[id])).sort((a, b) => (a.at || 0) - (b.at || 0));
-  const raus = [];
-  FRAGEN.forEach((f, i) => { raus.push(f); if (i % 2 === 1 && eigene.length) raus.push(eigene.shift()); });
-  return raus.concat(eigene);
-}
+/* ---------- Spielregeln: jede Person spielt für sich, in eigener Reihenfolge ---------- */
+const alleFragen = () => FRAGEN.concat(Object.keys(D.custom).map(id => Object.assign({ id, eigen:true }, D.custom[id])).sort((a, b) => (a.at || 0) - (b.at || 0)));
 const frage = id => alleFragen().find(f => f.id === id);
-const spieler = () => Object.keys(D.players).map(id => Object.assign({ id }, D.players[id])).sort((a, b) => (a.j || 0) - (b.j || 0));
-/* Punkte entstehen immer frisch aus den Antworten, so kann nichts doppelt zählen */
-function punkteFuer(f) {
-  const a = D.answers[f.id] || {}, d = D.done[f.id] || {}, aus = {};
-  const st = d.start || 0, s = d.dur || 30;
-  const ids = Object.keys(a).filter(id => D.players[id] && (!st || a[id].t <= st + (s + 2) * 1000));
-  if (f.typ === 'quiz') ids.forEach(id => { if (a[id].a === f.r) aus[id] = 100 + Math.round(50 * Math.max(0, Math.min(1, 1 - (a[id].t - st) / (s * 1000)))); });
-  if (f.typ === 'schaetz') {
-    const ab = id => Math.abs(a[id].a - f.z);
-    ids.forEach(id => { const rang = ids.filter(x => ab(x) < ab(id)).length; aus[id] = ab(id) === 0 ? 200 : [150, 100, 75][rang] || 25; });
-  }
-  return aus;
+const streu = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ h >>> 13) >>> 0; };
+const meineFragen = () => alleFragen().map(f => [streu(ich + f.id), f]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+const antwort = id => (D.answers[id] || {})[ich];
+const restFuer = (f, a) => Math.max(0, Math.ceil((a.s + DAUER[f.typ] * 1000 - uhr()) / 1000));
+const hatGetippt = a => !!a && a.a !== undefined;
+const laeuft = () => alleFragen().find(f => { const a = antwort(f.id); return a && !hatGetippt(a) && restFuer(f, a) > 0; });
+const naechste = () => meineFragen().find(f => !antwort(f.id));
+/* Schätzen: je näher, desto mehr Punkte. Bei Jahreszahlen zählt der Abstand in Jahren. */
+function punkteFuer(f, v) {
+  if (v === undefined) return 0;
+  if (f.typ === 'quiz') return v === f.r ? 100 : 0;
+  const ab = Math.abs(v - f.z), jahr = !f.e && f.z >= 1500 && f.z <= 2100;
+  if (ab === 0) return 200;
+  const st = jahr ? [3, 10, 25] : [.05, .15, .3].map(x => x * Math.abs(f.z));
+  return ab <= st[0] ? 150 : ab <= st[1] ? 100 : ab <= st[2] ? 50 : 0;
 }
+const meinePunkte = () => alleFragen().reduce((n, f) => n + punkteFuer(f, (antwort(f.id) || {}).a), 0);
+const spieler = () => Object.keys(D.players).map(id => Object.assign({ id }, D.players[id]));
 function rangliste() {
-  const sum = {}; spieler().forEach(p => { sum[p.id] = 0; });
-  Object.keys(D.done).forEach(id => { const f = frage(id); if (f) { const pk = punkteFuer(f); for (const p in pk) sum[p] += pk[p]; } });
-  const l = spieler().map(p => Object.assign({}, p, { pkt: sum[p.id] })).sort((a, b) => b.pkt - a.pkt || (a.j || 0) - (b.j || 0));
+  const l = spieler().map(p => Object.assign(p, { pkt:p.p || 0 })).sort((a, b) => b.pkt - a.pkt || (a.j || 0) - (b.j || 0));
   l.forEach(p => { p.rang = 1 + l.filter(x => x.pkt > p.pkt).length; });
   return l;
 }
-const rest = () => Math.max(0, Math.ceil(((D.state.start || 0) + (D.state.dur || 0) * 1000 - uhr()) / 1000));
-const stimmenAn = (f, i) => Object.values(D.answers[f.id] || {}).filter(x => x.a === i).length;
-
-/* ---------- Ablauf ---------- */
-function starte(f) {
-  const st = { phase:'frage', item:f.id, start:JETZT, dur:f.s || DAUER[f.typ] };
-  const neu = {}; neu['answers/' + f.id] = null; neu['done/' + f.id] = null;
-  neu.state = st;
-  return wurzel.update(neu);
-}
-function loese(st) {
-  /* Fernseher und Leitung dürfen beide auflösen; die Transaktion lässt nur einmal zu */
-  const eintrag = { at:JETZT, start:st.start, dur:st.dur };
-  return wurzel.child('done/' + st.item).set(eintrag).then(() => wurzel.child('state').transaction(s => {
-    if (s === null) return s;
-    if (s.phase !== 'frage' || s.item !== st.item) return;
-    s.phase = 'aufloesung'; return s;
-  }));
-}
-let loest = '';
-function automatisch() {
-  const st = D.state; if (st.phase !== 'frage') return;
-  const f = frage(st.item); if (!f || !st.start) return;
-  const a = D.answers[f.id] || {}, soll = spieler();
-  const fertig = soll.length > 0 && soll.every(p => a[p.id]);
-  const vorbei = uhr() > st.start + (st.dur + 1) * 1000;
-  const k = st.item + st.start;
-  if ((fertig || vorbei) && loest !== k) { loest = k; loese(st).catch(() => { loest = ''; }); }
-}
-const naechste = () => alleFragen().find(f => !D.done[f.id] && f.id !== D.state.item);
-
-/* Automatik: der Fernseher schaltet selber weiter, damit auch die Gastgeber mitspielen können */
-const ZEIGE = { aufloesung:12000, rangliste:9000 };
-let seit = 0, seitWas = '';
-function weiterschalten() {
-  const st = D.state, was = st.phase + (st.item || '') + (st.start || '');
-  if (was !== seitWas) { seitWas = was; seit = Date.now(); return; }
-  if (!D.auto || !ZEIGE[st.phase] || Date.now() - seit < ZEIGE[st.phase]) return;
-  seit = Date.now(); /* bei einem Fehler nach derselben Pause nochmals versuchen */
-  const n = naechste(), tafelDran = st.phase === 'aufloesung' && Object.keys(D.done).length % 5 === 0;
-  const neu = tafelDran ? { phase:'rangliste', item:st.item || null } : n ? { phase:'frage', item:n.id, start:JETZT, dur:DAUER[n.typ] } : { phase:'finale' };
-  wurzel.child('state').transaction(s => { if (s === null) return s; if (s.phase !== st.phase || (s.item || '') !== (st.item || '')) return; return neu; }).catch(() => {});
-}
-const autoKnopf = klasse => D.auto && D.state.phase !== 'finale' ? `<button class="knopf ${klasse}" data-t="pause">Pause</button>` : `<button class="knopf ${klasse}" data-t="auto">${D.state.phase === 'lobby' ? 'Spiel starten' : 'Automatisch weiterspielen'}</button>`;
+const zu = () => D.ab > uhr();
+const abText = () => { const d = new Date(D.ab); return d.toLocaleDateString('de-CH', { day:'numeric', month:'long' }) + ' um ' + d.toLocaleTimeString('de-CH', { hour:'2-digit', minute:'2-digit' }) + ' Uhr'; };
 
 /* ---------- Handy ---------- */
 let ich = merk.hol('ich_' + raum); if (!ich) { ich = 'p' + zufall(12); }
-let entw = { n:'', e:EMO[Math.floor(Math.random() * EMO.length)] }, bearbeite = false, meldung = '';
+let entw = { n:'', e:EMO[Math.floor(Math.random() * EMO.length)] }, bearbeite = false, meldung = '', zuletzt = null, lief = null;
 function handy() {
   const p = D.players[ich], st = D.state;
   if (!p || bearbeite) return anmelden();
-  const l = rangliste(), ichR = l.find(x => x.id === ich);
+  const l = rangliste(), ichR = l.find(x => x.id === ich), alle = alleFragen(), dran = laeuft();
+  if (lief && (!dran || dran.id !== lief)) zuletzt = lief;
+  lief = dran ? dran.id : null;
+  const fertig = alle.filter(f => antwort(f.id)).length;
   const kopf = `<div class="kopf"><button class="mini" data-t="aendern">${esc(p.e)} ${esc(p.n)}</button><span class="p">${zahl(ichR.pkt)} Punkte</span></div>`;
-  const gast = merk.hol('leitung_' + raum) !== '1';
-  const leiste = gast ? '' : `<div class="leiste">${naechste() || D.auto ? autoKnopf('hell') : ''}<a class="mini" href="${esc(LINK.leitig)}">Spielleitung</a></div>`;
-  const rahmen = (i) => `<main class="h">${kopf}${i}${leiste}</main>`;
-  const mitte = (e, t, k) => rahmen(`<div class="mitte"><div class="riesig">${e}</div><h1>${t}</h1>${k ? `<p>${k}</p>` : ''}</div>`);
-  const f = st.item && frage(st.item);
-  if (st.phase === 'frage' && f) {
-    const a = (D.answers[f.id] || {})[ich], h = `<h2>${esc(f.t)}</h2>`;
-    if (rest() === 0 && !a) return mitte('⏰', 'Zeit vorbei', 'Die nächste Runde kommt gleich.');
-    const zu = a ? ' zu' : '', dis = a ? 'disabled' : '';
-    const danke = a ? '<p class="klein" role="status">Gespeichert. Schau auf den Fernseher.</p>' : '';
-    if (f.typ === 'quiz') return rahmen(h + `<div class="antw${zu}">${f.o.map((_, i) => `<button class="f${i}" data-t="antwort" data-a="${i}" ${dis} aria-pressed="${!!a && a.a === i}"><span class="zeichen">${FORM[i]}</span>${esc(f.o[i])}</button>`).join('')}</div>` + danke);
-    return rahmen(h + (a ? `<div class="mitte"><div class="riesig">${zahl(a.a)}</div><p>${esc(f.e || '')}</p>${danke}</div>` :
-      `<div><label for="sz">Deine Schätzung${f.e ? ' (' + esc(f.e) + ')' : ''}</label><input class="feld" id="sz" inputmode="decimal" autocomplete="off"></div>${meldung ? `<p class="fehler" role="alert">${esc(meldung)}</p>` : ''}<button class="knopf" data-t="schaetz">Abschicken</button>`));
+  const leiste = merk.hol('leitung_' + raum) === '1' ? `<div class="leiste"><a class="mini" href="${esc(LINK.leitig)}">Spielleitung</a></div>` : '';
+  const rahmen = i => `<main class="h">${kopf}${i}${leiste}</main>`;
+  const mitte = (e, t, k, unten) => rahmen(`<div class="mitte"><div class="riesig">${e}</div><h1>${t}</h1>${k || ''}</div>${unten || ''}`);
+  const platz = `<p>Du bist auf Platz ${ichR.rang} von ${l.length}.</p>`;
+  if (st.phase === 'finale') return mitte(ichR.rang < 4 ? ['🥇', '🥈', '🥉'][ichR.rang - 1] : '✨', ichR.rang === 1 ? 'Du hast gewonnen!' : 'Platz ' + ichR.rang, `<p>${zahl(ichR.pkt)} Punkte</p><div class="podium">${l.slice(0, 3).map(x => `<p><strong>${x.rang}. ${esc(x.e)} ${esc(x.n)}</strong> ${zahl(x.pkt)}</p>`).join('')}</div>`);
+  if (st.phase === 'count') return uhr() >= st.bis ? mitte('🎆', 'Prosit Neujahr!') : mitte('🥂', 'Schau auf den Fernseher!', '<p>Zählt alle laut mit.</p>');
+  if (zu()) return mitte(esc(p.e), 'Du bist dabei!', `<p>Los geht es am ${abText()}.</p>`);
+  if (dran) {
+    const h = `<div class="stand"><span>Frage ${fertig} von ${alle.length}</span><span class="zeit" data-rest></span></div><h2>${esc(dran.t)}</h2>`;
+    if (dran.typ === 'quiz') return rahmen(h + `<div class="antw">${dran.o.map((o, i) => `<button class="f${i}" data-t="antwort" data-id="${dran.id}" data-a="${i}"><span class="zeichen">${FORM[i]}</span>${esc(o)}</button>`).join('')}</div>`);
+    return rahmen(h + `<div><label for="sz">Deine Schätzung${dran.e ? ' (' + esc(dran.e) + ')' : ''}</label><input class="feld" id="sz" inputmode="decimal" autocomplete="off"></div>${meldung ? `<p class="fehler" role="alert">${esc(meldung)}</p>` : ''}<button class="knopf" data-t="schaetz" data-id="${dran.id}">Abschicken</button>`);
   }
-  if (st.phase === 'aufloesung' && f) {
-    const pk = punkteFuer(f)[ich] || 0;
-    if (pk) return mitte('🎉', '+' + pk + ' Punkte', `Du bist auf Platz ${ichR.rang}.`);
-    return mitte('🙈', 'Diesmal keine Punkte', `Du bist auf Platz ${ichR.rang}.`);
+  const n = naechste(), knopf = n ? `<button class="knopf" data-t="weiter">${fertig ? 'Nächste Frage' : 'Erste Frage'}</button><p class="klein" style="text-align:center">${fertig} von ${alle.length} gespielt. Du kannst jederzeit Pause machen.</p>` : `<p style="text-align:center">Alles gespielt! Der Sieg wird nach dem Znacht gekürt.</p>`;
+  const f = zuletzt && frage(zuletzt), a = f && antwort(f.id);
+  if (a) {
+    const pk = punkteFuer(f, a.a), t = !hatGetippt(a) ? ['⏰', 'Zeit vorbei'] : pk ? ['🎉', '+' + pk + ' Punkte'] : ['🙈', 'Knapp daneben'];
+    if (!pk && hatGetippt(a)) t[1] = 'Leider keine Punkte';
+    return mitte(t[0], t[1], `<p>${esc(f.t)}</p><p class="loesung">${f.typ === 'quiz' ? esc(f.o[f.r]) : zahl(f.z) + ' ' + esc(f.e || '')}</p>${f.typ === 'schaetz' && hatGetippt(a) ? `<p>Du hast ${zahl(a.a)} geschätzt.</p>` : ''}${f.i ? `<p>${esc(f.i)}</p>` : ''}${platz}`, knopf);
   }
-  if (st.phase === 'rangliste' || st.phase === 'finale') return mitte(ichR.rang < 4 ? ['🥇', '🥈', '🥉'][ichR.rang - 1] : '✨', 'Platz ' + ichR.rang, `${zahl(ichR.pkt)} Punkte`);
-  if (st.phase === 'count') return uhr() >= st.bis ? mitte('🎆', 'Prosit Neujahr!', '') : mitte('🥂', 'Schau auf den Fernseher!', 'Zählt alle laut mit.');
-  return mitte(esc(p.e), 'Du bist dabei!', 'Es geht gleich los. Lass diese Seite offen.');
+  return mitte(esc(p.e), n ? (fertig ? 'Weiter gehts!' : 'Du bist dabei!') : 'Geschafft!', fertig ? platz : `<p>Spiel, wann du willst, und so viel du willst. Für jede Frage hast du ${DAUER.quiz} Sekunden Zeit, zum Schätzen ${DAUER.schaetz}.</p>`, knopf);
 }
 function anmelden() {
   const alt = bearbeite && D.players[ich];
@@ -155,31 +112,22 @@ function anmelden() {
 }
 
 /* ---------- Leitung ---------- */
-let tab = 'spiel', form = null, liste = false;
+let tab = 'spiel', form = null;
 function leitung() {
-  const st = D.state, f = st.item && frage(st.item), n = naechste(), l = spieler();
-  let j = '';
-  const weiter = n ? `${autoKnopf('')}<button class="knopf hell" data-t="start" data-id="${n.id}">Nur die nächste Frage</button>` : `<button class="knopf" data-t="phase" data-p="finale">Siegerehrung zeigen</button>`;
-  if (st.phase === 'frage' && f) {
-    j = `<p class="klein">${ART[f.typ][0]}, läuft noch <span data-rest></span> s</p><h2>${esc(f.t)}</h2>`;
-    j += `<p>Getippt: ${l.filter(p => (D.answers[f.id] || {})[p.id]).length} von ${l.length}</p><button class="knopf" data-t="loese">Jetzt auflösen</button>${D.auto ? autoKnopf('hell') : ''}`;
-  } else if (st.phase === 'aufloesung' && f) {
-    j = `<p class="klein">Auflösung läuft auf dem Fernseher</p><h2>${esc(f.t)}</h2>${weiter}<button class="knopf hell" data-t="phase" data-p="rangliste">Rangliste zeigen</button>`;
-  } else if (st.phase === 'count') {
-    j = `<h2>Der Countdown läuft</h2><button class="knopf" data-t="phase" data-p="rangliste">Countdown beenden</button>`;
-  } else {
-    j = `<h2>${st.phase === 'lobby' ? (l.length === 1 ? '1 Person ist dabei' : l.length + ' Personen sind dabei') : st.phase === 'finale' ? 'Siegerehrung' : 'Rangliste'}</h2>${l.length ? weiter : '<p>Sobald jemand mitspielt, kannst du starten.</p>'}`;
-  }
+  const st = D.state, l = rangliste();
+  let j;
+  if (st.phase === 'finale') j = `<h2>Siegerehrung</h2>${l.length ? `<p>Gewonnen: ${l.filter(p => p.rang === 1).map(p => esc(p.e + ' ' + p.n)).join(' und ')} mit ${zahl(l[0].pkt)} Punkten</p>` : ''}<p class="klein">Auf den Handys sofort, auf dem Frame innert drei bis vier Minuten.</p><button class="knopf hell" data-t="oeffnen">Spiel wieder öffnen</button>`;
+  else if (st.phase === 'count') j = `<h2>Der Countdown läuft</h2><button class="knopf" data-t="oeffnen">Countdown beenden</button>`;
+  else if (zu()) j = `<h2>Startet am ${abText()}</h2><p>${l.length === 1 ? '1 Person ist' : l.length + ' Personen sind'} schon angemeldet</p><button class="knopf hell" data-t="jetzt">Schon jetzt öffnen</button>`;
+  else j = `<h2>Das Spiel ist offen</h2><p>${l.length === 1 ? '1 Person spielt' : l.length + ' Personen spielen'} mit</p><button class="knopf" data-t="kueren">Sieg küren</button><p class="klein">Danach kann niemand mehr Punkte holen. Du kannst das Spiel wieder öffnen.</p>`;
   const t = { spiel:tabSpiel, fragen:tabFragen, leute:tabLeute, links:tabLinks }[tab]();
-  return `<main class="h l"><h1>Spielleitung</h1><a class="knopf hell" href="${esc(LINK.handy)}">Selber mitspielen</a><section class="jetzt${tab === 'spiel' ? ' klebt' : ''}">${j}</section>
-  <nav class="tabs">${[['spiel', 'Ablauf'], ['fragen', 'Eure Fragen'], ['leute', 'Leute'], ['links', 'Links']].map(x => `<button data-t="tab" data-id="${x[0]}" aria-pressed="${tab === x[0]}">${x[1]}</button>`).join('')}</nav>${t}</main>`;
+  return `<main class="h l"><h1>Spielleitung</h1><a class="knopf hell" href="${esc(LINK.handy)}">Selber mitspielen</a><section class="jetzt">${j}</section>
+  <nav class="tabs">${[['spiel', 'Rangliste'], ['fragen', 'Eure Fragen'], ['leute', 'Leute'], ['links', 'Links']].map(x => `<button data-t="tab" data-id="${x[0]}" aria-pressed="${tab === x[0]}">${x[1]}</button>`).join('')}</nav>${t}</main>`;
 }
 function tabSpiel() {
-  return `<div class="zwei"><button class="wahl" data-t="count" data-s="60">Countdown 1 Minute</button><button class="wahl" data-t="count" data-s="0">Countdown bis Mitternacht</button></div>
-  <button class="knopf hell" data-t="phase" data-p="finale">Siegerehrung zeigen</button>
-  <p class="klein">Im Automatik-Modus schaltet der Fernseher selber weiter. Die Fernseh-Ansicht muss dafür offen sein.</p>
-  <button class="knopf hell" data-t="liste">${liste ? 'Fragen verbergen' : 'Alle Fragen anzeigen (verrät, was kommt)'}</button>
-  ${!liste ? '' : `<ol class="liste">${alleFragen().map(f => `<li class="${D.done[f.id] ? 'fertig' : ''}"><div><span class="art">${ART[f.typ][0]}${f.eigen ? ', von euch' : ''}</span><br>${esc(f.t)}</div><button class="mini" data-t="start" data-id="${f.id}" aria-label="Starten: ${esc(f.t)}">${D.done[f.id] ? 'Nochmals' : 'Start'}</button></li>`).join('')}</ol>`}`;
+  const alle = alleFragen().length;
+  return `<ol class="liste">${rangliste().map(p => `<li><div>${p.rang}. ${esc(p.e)} ${esc(p.n)}<br><span class="art">${p.g || 0} von ${alle} gespielt</span></div><strong>${zahl(p.pkt)}</strong></li>`).join('') || '<li>Noch niemand da.</li>'}</ol>
+  <p class="klein">Für einen Fernseher mit offener Fernseh-Ansicht:</p><div class="zwei"><button class="wahl" data-t="count" data-s="60">Countdown 1 Minute</button><button class="wahl" data-t="count" data-s="0">Countdown bis Mitternacht</button></div>`;
 }
 function tabFragen() {
   const eig = alleFragen().filter(f => f.eigen);
@@ -196,15 +144,14 @@ function tabFragen() {
   return s + `<ol class="liste">${eig.map(f => `<li><div>${esc(f.t)}<br><span class="art">${f.typ === 'quiz' ? 'Richtig: ' + esc(f.o[f.r]) : 'Richtig: ' + zahl(f.z) + ' ' + esc(f.e || '')}</span></div><button class="mini" data-t="fedit" data-id="${f.id}">Ändern</button><button class="mini" data-t="fdel" data-id="${f.id}">Löschen</button></li>`).join('')}</ol>`;
 }
 function tabLeute() {
-  return `<ol class="liste">${rangliste().map(p => `<li><div>${esc(p.e)} ${esc(p.n)}<br><span class="art">${zahl(p.pkt)} Punkte</span></div><button class="mini" data-t="raus" data-id="${p.id}">Entfernen</button></li>`).join('') || '<li>Noch niemand da.</li>'}</ol>
-  <button class="knopf hell" data-t="null">Punkte auf null setzen</button><button class="knopf hell" data-t="leer">Alle Leute entfernen</button>
-  <p class="klein">Eure eigenen Fragen bleiben bei beidem erhalten.</p>`;
+  return `<ol class="liste">${rangliste().map(p => `<li><div>${esc(p.e)} ${esc(p.n)}</div><button class="mini" data-t="raus" data-id="${p.id}">Entfernen</button></li>`).join('') || '<li>Noch niemand da.</li>'}</ol>
+  <button class="knopf hell" data-t="leer">Alle Leute und Punkte löschen</button><p class="klein">Eure eigenen Fragen bleiben erhalten.</p>`;
 }
 function tabLinks() {
   const b = (t, x, u) => `<div class="linkblock"><h2>${t}</h2><p>${x}</p><div class="qrk">${qr(u)}</div><button class="mini" data-t="kopie" data-u="${esc(u)}">Link kopieren</button></div>`;
-  return b('Mitspielen', 'Für alle Gäste. Dieser Code steht auch auf dem Fernseher.', LINK.handy) +
-    `<div class="linkblock"><h2>Fernseher</h2><p>Öffne diesen Link am Computer und zeige das Bild auf dem Fernseher.</p><a class="knopf" target="_blank" rel="noopener" href="${esc(LINK.tv)}">Fernseh-Ansicht öffnen</a><button class="mini" data-t="kopie" data-u="${esc(LINK.tv)}">Link kopieren</button></div>` +
-    b('Spielleitung', 'Nur für dich. So leitest du das Spiel vom Handy aus.', LINK.leitig);
+  return b('Mitspielen', 'Für alle Gäste. Dieser Code steht auch auf dem Frame.', LINK.handy) +
+    `<div class="linkblock"><h2>Fernseh-Ansicht</h2><p>Zusätzlich zum Frame: Rangliste live und Countdown im Browser.</p><a class="knopf" target="_blank" rel="noopener" href="${esc(LINK.tv)}">Fernseh-Ansicht öffnen</a></div>` +
+    b('Spielleitung', 'Nur für dich.', LINK.leitig);
 }
 
 /* ---------- Fernseher ---------- */
@@ -222,35 +169,16 @@ function tafel(l, max, plus) {
   return `<ol class="rang" style="grid-template-rows:repeat(${z.length > 5 ? r : z.length},auto);${z.length > 5 ? '' : 'grid-template-columns:1fr'}">${z.map(p => `<li class="${p.rang === 1 && p.pkt ? 'top' : ''}"><span class="nr">${p.rang}.</span><span>${esc(p.e)}</span><span class="n">${esc(p.n)}</span>${plus && plus[p.id] ? `<span class="plus">+${plus[p.id]}</span>` : ''}<span>${zahl(p.pkt)}</span></li>`).join('')}</ol>`;
 }
 function tv() {
-  const st = D.state, f = st.item && frage(st.item), l = spieler();
-  const wrap = i => `<main class="tv">${i}${ton || D.state.phase === 'finale' ? '' : '<button class="tvstart" data-t="ton">Ton und Vollbild einschalten</button>'}</main>`;
-  if (st.phase === 'frage' && f) {
-    const a = D.answers[f.id] || {}, ar = ART[f.typ];
-    const kopf = `<div class="tvkopf"><span class="marke ${ar[1]}">${ar[0]}</span><span class="uhr" data-rest></span></div>`;
-    const h = `<h2 class="${f.t.length > 75 ? 'lang' : ''}">${esc(f.t)}</h2>`;
-    let u = '';
-    if (f.typ === 'quiz') u = `<div class="tvantw">${f.o.map((o, i) => `<div class="f${i}"><span class="zeichen">${FORM[i]}</span>${esc(o)}</div>`).join('')}</div>`;
-    const soll = l, hat = soll.filter(p => a[p.id]).length;
-    const fuss = `<p class="tvinfo">Getippt: ${hat} von ${soll.length}</p>`;
-    return wrap(kopf + `<div class="fl">${h}${u}</div>${fuss}`);
-  }
-  if (st.phase === 'aufloesung' && f) {
-    const pk = punkteFuer(f), a = D.answers[f.id] || {}, name = id => D.players[id] ? esc(D.players[id].e + ' ' + D.players[id].n) : '';
-    let u = '';
-    if (f.typ === 'quiz') u = `<div class="tvantw">${f.o.map((o, i) => `<div class="f${i} ${i === f.r ? '' : 'aus'}"><span class="zeichen">${i === f.r ? '✓' : FORM[i]}</span>${esc(o)}<span class="wieviel">${stimmenAn(f, i)}</span></div>`).join('')}</div>`;
-    if (f.typ === 'schaetz') { const best = Object.keys(a).filter(id => pk[id]).sort((x, y) => Math.abs(a[x].a - f.z) - Math.abs(a[y].a - f.z)).slice(0, 3);
-      u = `<div class="gross">${zahl(f.z)} ${esc(f.e || '')}</div><div class="wer">${best.map(id => `<span>${name(id)}: ${zahl(a[id].a)}</span>`).join('')}</div>`; }
-    return wrap(`<div class="tvkopf"><span class="marke ${ART[f.typ][1]}">Auflösung</span></div><div class="fl"><h2 class="${f.t.length > 75 ? 'lang' : ''}">${esc(f.t)}</h2>${u}${f.i ? `<p class="tvinfo" style="font-size:4vh">${esc(f.i)}</p>` : ''}</div>`);
-  }
-  if (st.phase === 'rangliste') { const pk = f && D.done[f.id] ? punkteFuer(f) : null; return wrap(`<h1>Rangliste</h1><div class="miniqr">${qr(LINK.handy)}</div><div class="fl">${tafel(rangliste(), 14, pk)}</div>`); }
-  if (st.phase === 'finale') { const r = rangliste(), b = [r[1], r[0], r[2]], hoch = ['46vh', '58vh', '38vh'], fb = ['f1', 'f0', 'f2'];
+  const st = D.state, r = rangliste();
+  const wrap = i => `<main class="tv">${i}${ton || st.phase === 'finale' ? '' : '<button class="tvstart" data-t="ton">Ton und Vollbild einschalten</button>'}</main>`;
+  if (st.phase === 'finale') { const b = [r[1], r[0], r[2]], hoch = ['46vh', '58vh', '38vh'], fb = ['f1', 'f0', 'f2'];
     return wrap(`<h1 style="text-align:center">Bravo!</h1><div class="podest">${b.map((p, i) => p ? `<div class="${fb[i]}" style="height:${hoch[i]}"><div class="riesig">${esc(p.e)}</div>${esc(p.n)}<br>${zahl(p.pkt)}<br><span style="font-size:6vh">${p.rang}.</span></div>` : '').join('')}</div>`); }
   if (st.phase === 'count') { const s = Math.ceil((st.bis - uhr()) / 1000);
     if (s <= 0) return wrap(`<div class="fl" style="text-align:center"><div class="gross">Prosit Neujahr!</div><div class="zahl" style="font-size:34vh;color:var(--gelb)">2027</div></div>`);
     if (s <= 10) return wrap(`<div class="fl"><div class="zahl" style="color:var(--gelb)">${s}</div></div>`);
     const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), z = x => String(x).padStart(2, '0');
     return wrap(`<div class="fl" style="text-align:center"><h1>Gleich ist es so weit</h1><div class="zahl" style="font-size:28vh">${h ? h + ':' + z(m) : m}:${z(s % 60)}</div></div>`); }
-  return wrap(`<div class="start"><div><h1>Silvester-Spiel 2026</h1><p style="font-size:4.4vh;margin:2vh 0 5vh">Scanne den Code mit der Kamera und spiel mit.</p><div class="wer">${l.slice(-15).map(p => `<span>${esc(p.e)} ${esc(p.n)}</span>`).join('')}${l.length > 15 ? `<span>und ${l.length - 15} mehr</span>` : ''}</div></div><div class="qr">${qr(LINK.handy)}</div></div>`);
+  return wrap(`<div class="start"><div><h1>Silvester-Spiel 2026</h1><p style="font-size:4.4vh;margin:2vh 0 4vh">${zu() ? 'Los geht es am ' + abText() + '.' : 'Scanne den Code und spiel mit, wann du willst.'}</p>${tafel(r, 8)}</div><div class="qr">${qr(LINK.handy)}</div></div>`);
 }
 
 /* ---------- Konfetti ---------- */
@@ -282,54 +210,49 @@ function zeichne(zwang) {
 }
 let altePhase = null, alteZahl = null;
 function takt() {
-  const st = D.state, s = st.phase === 'frage' ? rest() : st.phase === 'count' ? Math.ceil((st.bis - uhr()) / 1000) : null;
-  if (modus === 'tv' && s !== alteZahl) {
-    if (s !== null && s > 0 && s <= (st.phase === 'count' ? 10 : 5)) piep(st.phase === 'count' ? 660 : 440, 140);
-    if (st.phase === 'count' && s === 0 && alteZahl === 1) { fanfare(); konfetti(30000); }
-    alteZahl = s;
+  const st = D.state, f = modus === 'handy' && laeuft();
+  if (modus === 'tv') {
+    const s = st.phase === 'count' ? Math.ceil((st.bis - uhr()) / 1000) : null;
+    if (s !== alteZahl) { if (s !== null && s > 0 && s <= 10) piep(660, 140); if (s === 0 && alteZahl === 1) { fanfare(); konfetti(30000); } alteZahl = s; }
   }
-  if (modus !== 'handy') automatisch();
-  if (modus === 'tv') weiterschalten();
   zeichne();
-  document.querySelectorAll('[data-rest]').forEach(e => { const r = String(rest()); if (e.textContent !== r) e.textContent = r; });
-  document.querySelectorAll('.uhr').forEach(e => e.classList.toggle('knapp', rest() <= 5));
+  if (f) { const r = restFuer(f, antwort(f.id)); document.querySelectorAll('[data-rest]').forEach(e => { if (e.textContent !== r + ' s') e.textContent = r + ' s'; e.classList.toggle('knapp', r <= 8); }); }
 }
 function phasenwechsel() {
-  const p = D.state.phase + (D.state.item || ''); if (p === altePhase) return;
-  const erst = altePhase === null; altePhase = p; meldung = ''; if (erst) return;
-  if (modus !== 'leitig') window.scrollTo(0, 0);
-  kf++; cv.hidden = true;
-  if (modus === 'tv') { if (D.state.phase === 'aufloesung') fanfare(); if (D.state.phase === 'finale') { fanfare(); konfetti(15000); } if (D.state.phase === 'frage') piep(784, 260); }
+  const p = D.state.phase; if (p === altePhase) return;
+  const erst = altePhase === null; altePhase = p; kf++; cv.hidden = true;
+  if (p === 'finale' && modus !== 'leitig') { if (modus === 'tv' && !erst) fanfare(); konfetti(12000); }
 }
 
 /* ---------- Tippen ---------- */
 const feld = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
 const alsZahl = s => { const t = s.replace(/['’\s]/g, '').replace(',', '.'); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; };
 const fehler = () => { meldung = 'Das hat nicht geklappt. Prüfe die Verbindung und versuche es nochmals.'; zeichne(true); };
-const antworte = v => wurzel.child(`answers/${D.state.item}/${ich}`).set({ a:v, t:JETZT }).catch(fehler);
+/* Antwort und Punktestand gehen zusammen raus, so passt die Rangliste immer */
+function speichere(id, v) {
+  const a = antwort(id), f = frage(id); if (!a || hatGetippt(a) || restFuer(f, a) === 0) return;
+  meldung = ''; const n = {}; n[`answers/${id}/${ich}/a`] = v; n[`players/${ich}/p`] = meinePunkte() + punkteFuer(f, v); n[`players/${ich}/g`] = alleFragen().filter(x => antwort(x.id)).length;
+  wurzel.update(n).catch(fehler); window.scrollTo(0, 0);
+}
 function formLesen() { if (!form) return; form.t = feld('ft'); if (form.typ === 'quiz') { form.o = [0, 1, 2, 3].map(i => feld('fo' + i)); const r = document.querySelector('input[name=fr]:checked'); form.r = r ? +r.value : null; } else { form.z = feld('fz'); form.e = feld('fe'); } }
 const T = {
   emo(d) { entw.n = feld('name'); entw.e = d.e; zeichne(true); },
   aendern() { const p = D.players[ich]; entw = { n:p.n, e:p.e }; bearbeite = true; zeichne(true); },
   rein() {
-    entw.n = feld('name');
-    if (!entw.n) { meldung = 'Gib noch deinen Namen ein.'; return zeichne(true); }
-    meldung = ''; merk.setz('ich_' + raum, ich); const alt = D.players[ich]; bearbeite = false;
-    wurzel.child('players/' + ich).set({ n:entw.n.slice(0, 16), e:entw.e, j:alt ? alt.j : JETZT }).catch(fehler); wach();
+    entw.n = feld('name'); if (!entw.n) { meldung = 'Gib noch deinen Namen ein.'; return zeichne(true); }
+    meldung = ''; merk.setz('ich_' + raum, ich); bearbeite = false; const alt = D.players[ich];
+    wurzel.child('players/' + ich).update({ n:entw.n.slice(0, 16), e:entw.e, j:alt ? alt.j : JETZT }).catch(fehler);
   },
-  antwort(d) { if ((D.answers[D.state.item] || {})[ich]) return; antworte(+d.a); },
-  schaetz() { const z = alsZahl(feld('sz')); if (isNaN(z)) { meldung = 'Gib eine Zahl ein.'; return zeichne(); } meldung = ''; antworte(z); },
+  weiter() { const n = naechste(); if (!n || laeuft()) return; zuletzt = null; meldung = ''; wurzel.child(`answers/${n.id}/${ich}`).set({ s:JETZT }).catch(fehler); window.scrollTo(0, 0); },
+  antwort(d) { speichere(d.id, +d.a); },
+  schaetz(d) { const z = alsZahl(feld('sz')); if (isNaN(z)) { meldung = 'Gib eine Zahl ein.'; return zeichne(); } speichere(d.id, z); },
   tab(d) { formLesen(); tab = d.id; zeichne(true); },
-  start(d) { const f = frage(d.id); if (!spieler().length) return alert('Es spielt noch niemand mit.'); if (D.done[f.id] && !confirm('Diese Runde nochmals spielen? Die Punkte daraus werden ersetzt.')) return; starte(f).catch(fehler); window.scrollTo(0, 0); },
-  liste() { liste = !liste; zeichne(true); },
-  auto() { if (!spieler().length) return alert('Es spielt noch niemand mit.'); const n = naechste(), los = ['frage', 'aufloesung', 'rangliste'].indexOf(D.state.phase) < 0; if (!n) return alert('Alle Fragen sind gespielt.'); wurzel.child('auto').set(true).then(() => los ? starte(n) : null).catch(fehler); },
-  pause() { wurzel.child('auto').remove().catch(fehler); },
-  loese() { loese(D.state).catch(fehler); },
-  phase(d) { wurzel.child('state').set({ phase:d.p, item:d.p === 'rangliste' && D.state.item || null }).catch(fehler); },
+  jetzt() { if (confirm('Das Spiel schon jetzt für alle öffnen?')) wurzel.child('ab').set(0).catch(fehler); },
+  kueren() { if (confirm('Spiel beenden und den Sieg küren?')) wurzel.child('state').set({ phase:'finale' }).catch(fehler); },
+  oeffnen() { wurzel.child('state').set({ phase:'offen' }).catch(fehler); },
   count(d) { let bis = uhr() + 1000 * d.s; if (d.s === '0') { const m = new Date(uhr()); m.setHours(24, 0, 0, 0); bis = m.getTime(); } wurzel.child('state').set({ phase:'count', bis }).catch(fehler); window.scrollTo(0, 0); },
-  raus(d) { if (confirm(`${D.players[d.id].n} entfernen?`)) wurzel.child('players/' + d.id).remove().catch(fehler); },
-  null() { if (confirm('Alle Punkte löschen und von vorne beginnen?')) wurzel.update({ answers:null, done:null, auto:null, state:{ phase:'lobby' } }).catch(fehler); },
-  leer() { if (confirm('Alle Leute und Punkte löschen?')) wurzel.update({ players:null, answers:null, done:null, auto:null, state:{ phase:'lobby' } }).catch(fehler); },
+  raus(d) { if (!confirm(`${D.players[d.id].n} entfernen?`)) return; const n = {}; n['players/' + d.id] = null; Object.keys(D.answers).forEach(i => { n[`answers/${i}/${d.id}`] = null; }); wurzel.update(n).catch(fehler); },
+  leer() { if (confirm('Alle Leute und Punkte löschen?')) wurzel.update({ players:null, answers:null, state:{ phase:'offen' } }).catch(fehler); },
   fneu() { form = { typ:'quiz', t:'', o:['', '', '', ''], r:null, z:'', e:'' }; meldung = ''; zeichne(true); },
   fweg() { form = null; meldung = ''; zeichne(true); },
   ftyp(d) { formLesen(); form.typ = d.id; zeichne(true); },
@@ -348,7 +271,7 @@ const T = {
 };
 app.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b && !b.disabled) T[b.dataset.t](b.dataset, b); });
 app.addEventListener('change', e => { if (e.target.name === 'fr') formLesen(); });
-app.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return; if (e.target.id === 'sz') T.schaetz(); if (e.target.id === 'name') T.rein(); });
+app.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return; if (e.target.id === 'sz') T.schaetz(app.querySelector('[data-t=schaetz]').dataset); if (e.target.id === 'name') T.rein(); });
 function wach() { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(() => {}); }
 document.addEventListener('visibilitychange', wach); if (modus !== 'handy') wach();
 if (modus === 'tv') document.documentElement.classList.add('tvk');
@@ -358,7 +281,7 @@ let offT = null;
 db.ref('.info/connected').on('value', s => { clearTimeout(offT); if (s.val()) document.getElementById('offline').hidden = true; else offT = setTimeout(() => { document.getElementById('offline').hidden = false; }, 4000); });
 wurzel.on('value', s => {
   const v = s.val() || {}; da = true;
-  D = { players:v.players || {}, answers:v.answers || {}, done:v.done || {}, custom:v.custom || {}, auto:v.auto === true, state:v.state || { phase:'lobby' } };
+  D = { players:v.players || {}, answers:v.answers || {}, custom:v.custom || {}, state:v.state || { phase:'offen' }, ab:v.ab || 0 };
   phasenwechsel(); takt();
 }, () => { app.innerHTML = '<main class="h"><div class="mitte"><div class="riesig">🔒</div><h1>Das Spiel ist noch nicht offen</h1><p>Die Datenbank lässt noch niemanden hinein. Gib bitte Michèle Bescheid.</p></div></main>'; da = false; });
 setInterval(takt, 250);
