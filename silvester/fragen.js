@@ -1,0 +1,55 @@
+/* Fragen und Challenges. typ:
+   quiz   = o: Antworten, r: Index der richtigen. Kinder sehen nur 2 Antworten.
+   schaetz= z: richtige Zahl, e: Einheit
+   wer    = alle stimmen für eine Person ab
+   alle   = Challenge für alle, wer es schafft, tippt auf «Geschafft»
+   duell  = n Personen werden gezogen, die Spielleitung wählt, wer gewinnt
+   kids:true = nur die Kinder spielen. Persönliche Fragen stehen NICHT hier (öffentliches Repo),
+   sie werden in der Spielleitung erfasst. */
+window.FRAGEN = [
+ {id:'q01',typ:'quiz',t:'Was essen die Menschen in Spanien um Mitternacht an Silvester?',o:['12 Trauben','12 Oliven','12 Churros','12 Erdbeeren'],r:0,i:'Zu jedem Glockenschlag eine Traube. Das soll Glück bringen.'},
+ {id:'k01',typ:'quiz',kids:true,t:'Welcher Hund der Paw Patrol ist der Feuerwehrhund?',o:['Marshall','Chase','Skye','Rubble'],r:0},
+ {id:'c01',typ:'alle',s:30,t:'Steht 30 Sekunden auf einem Bein!',i:'Die Grossen mit geschlossenen Augen. Die Kinder dürfen schauen.'},
+ {id:'q02',typ:'quiz',t:'Wer wurde 2026 Fussball-Weltmeister?',o:['Argentinien','Spanien','Frankreich','Brasilien'],r:1,i:'Spanien gewann den Final gegen Argentinien 1:0 nach Verlängerung.'},
+ {id:'w01',typ:'wer',t:'Wer schläft heute als Erstes ein?'},
+ {id:'e01',typ:'quiz',t:'Welcher Film ist das?  🦁👑',o:['Madagascar','Der König der Löwen','Zoomania','Das Dschungelbuch'],r:1},
+ {id:'s01',typ:'schaetz',t:'Wie viele Tore fielen an der Fussball-WM 2026 insgesamt?',z:308,e:'Tore',i:'308 Tore in 104 Spielen.'},
+ {id:'d01',typ:'duell',s:60,n:2,t:'Schere, Stein, Papier! Wer zuerst drei Mal gewinnt, holt die Punkte.'},
+ {id:'k02',typ:'quiz',kids:true,t:'Wie viele Beine hat eine Spinne?',o:['6','8','10','4'],r:1},
+ {id:'q03',typ:'quiz',t:'Welches Land gewann 2026 den Eurovision Song Contest in Wien?',o:['Israel','Schweden','Bulgarien','Italien'],r:2,i:'Dara gewann mit dem Lied «Bangaranga».'},
+ {id:'c02',typ:'alle',s:45,t:'Sucht etwas Goldenes oder Glitzerndes und haltet es in die Luft!'},
+ {id:'q04',typ:'quiz',t:'Wie heisst der Butler in «Dinner for One»?',o:['Charles','Winterbottom','Alfred','James'],r:3,i:'«The same procedure as every year, James!»'},
+ {id:'w02',typ:'wer',t:'Wer würde auf einer einsamen Insel am längsten überleben?'},
+ {id:'k03',typ:'quiz',kids:true,t:'Welches Tier lebt NICHT im Tierpark Langenberg?',o:['Bär','Wolf','Elefant','Luchs'],r:2},
+ {id:'d02',typ:'duell',s:60,n:1,t:'Pantomime! Spiel den Begriff auf deinem Handy vor. Punkte gibt es für dich und für die Person, die ihn errät.',geheim:['Feuerwerk','Fondue essen','Skilift fahren','Fischen','Korken knallen lassen','Pinguin','Schneemann bauen','Zähne putzen']},
+ {id:'q05',typ:'quiz',t:'Wie viele Goldmedaillen gewann Franjo von Allmen an Olympia 2026?',o:['Eine','Zwei','Drei','Vier'],r:2,i:'Abfahrt, Super-G und Team-Kombination.'},
+ {id:'s02',typ:'schaetz',t:'Wie hoch ist das Matterhorn?',z:4478,e:'Meter'},
+ {id:'c03',typ:'alle',s:60,t:'Stosst mit fünf verschiedenen Personen an!',i:'Sirup zählt genauso.'},
+ {id:'e02',typ:'quiz',t:'Welcher Film ist das?  🐠🔍',o:['Arielle','Findet Nemo','Vaiana','Der weisse Hai'],r:1},
+ {id:'q06',typ:'quiz',t:'Wer gewann den Final der Eishockey-WM 2026 in Zürich gegen die Schweiz?',o:['Schweden','Kanada','Tschechien','Finnland'],r:3,i:'1:0 in der Verlängerung. Autsch.'},
+ {id:'d03',typ:'duell',s:45,n:2,t:'Schaut euch in die Augen. Wer zuerst lacht, verliert!'},
+ {id:'k04',typ:'quiz',kids:true,t:'Was gibt es, wenn du Blau und Gelb mischst?',o:['Grün','Orange','Violett','Braun'],r:0},
+ {id:'w03',typ:'wer',t:'Wer singt am lautesten unter der Dusche?'},
+ {id:'q07',typ:'quiz',t:'Was machen viele Menschen in Dänemark genau um Mitternacht?',o:['In den See springen','Schuhe tauschen','Vom Stuhl springen','Laut bellen'],r:2,i:'So springen sie ins neue Jahr.'},
+ {id:'s03',typ:'schaetz',t:'Wie viele Minuten hat ein ganzer Tag?',z:1440,e:'Minuten'},
+ {id:'c04',typ:'alle',s:20,t:'Statue! Bleibt 20 Sekunden ganz still stehen, ohne zu lachen.'},
+ {id:'q08',typ:'quiz',t:'Wer ist 2027 Bundespräsident der Schweiz?',o:['Guy Parmelin','Ignazio Cassis','Albert Rösti','Beat Jans'],r:1},
+ {id:'k05',typ:'quiz',kids:true,t:'Was sucht der Schellen-Ursli?',o:['Einen Schlitten','Seine Katze','Einen Schatz','Eine grosse Glocke'],r:3},
+ {id:'d04',typ:'duell',s:60,n:2,t:'Becherturm! Wer baut in einer Minute den höheren Turm?',m:'10 Becher pro Person'},
+ {id:'q09',typ:'quiz',t:'Wo ziehen die Silvesterchläuse von Haus zu Haus?',o:['Appenzell Ausserrhoden','Tessin','Wallis','Genf'],r:0},
+ {id:'e03',typ:'quiz',t:'Welcher Film ist das?  ❄️👸⛄',o:['Schneewittchen','Der Grinch','Die Eiskönigin','Ice Age'],r:2},
+ {id:'s04',typ:'schaetz',t:'Wie weit weg von der Erde war die Crew von Artemis II im April 2026 höchstens?',z:406778,e:'Kilometer',i:'So weit weg war noch nie ein Mensch.'},
+ {id:'w04',typ:'wer',t:'Wer hat heute am meisten Dessert gegessen?'},
+ {id:'c05',typ:'alle',s:45,t:'Sagt «Gutes neues Jahr» in drei verschiedenen Sprachen!'},
+ {id:'q10',typ:'quiz',t:'Wie viele Medaillen holte die Schweiz an Olympia 2026?',o:['14','18','23','31'],r:2,i:'6 Gold, 9 Silber und 8 Bronze.'},
+ {id:'k06',typ:'quiz',kids:true,t:'Wie viele Zwerge wohnen bei Schneewittchen?',o:['5','7','9','12'],r:1},
+ {id:'d05',typ:'duell',s:45,n:2,t:'Haltet je einen Ballon in der Luft, ohne die Hände zu brauchen. Wer schafft es länger?',m:'2 Ballone'},
+ {id:'q11',typ:'quiz',t:'Wo beginnt das neue Jahr zuerst?',o:['Japan','Kiribati','Neuseeland','Island'],r:1},
+ {id:'q12',typ:'quiz',t:'Wer gewann 2026 den Kilchberger Schwinget?',o:['Joel Wicki','Armon Orlik','Samuel Giger','Fabian Staudenmann'],r:2},
+ {id:'w05',typ:'wer',t:'Wer steht morgen als Letztes auf?'},
+ {id:'k07',typ:'quiz',kids:true,t:'Welche Farbe hat Globi?',o:['Rot','Grün','Blau','Violett'],r:2},
+ {id:'s05',typ:'schaetz',t:'Wie lang ist der Gotthard-Basistunnel?',z:57,e:'Kilometer'},
+ {id:'d06',typ:'duell',s:60,n:2,t:'Zungenbrecher! Sagt drei Mal schnell: «De Papst hät z Spiez s Späckbsteck z spaat bstellt.»',i:'Der Applaus entscheidet.'},
+ {id:'q13',typ:'quiz',t:'Welches Tierkreiszeichen kommt in China 2027 an die Reihe?',o:['Drache','Affe','Tiger','Ziege'],r:3,i:'Ab dem 6. Februar 2027. Bis dahin läuft noch das Jahr des Pferdes.'},
+ {id:'c06',typ:'alle',s:60,t:'Macht alle zusammen das lustigste Gruppenfoto des Jahres!'}
+];
