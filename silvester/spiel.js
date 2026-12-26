@@ -42,7 +42,8 @@ let D = { players:{}, answers:{}, custom:{}, state:{ phase:'offen' }, ab:0 };
 let da = false, letzte = '';
 
 /* ---------- Spielregeln: jede Person spielt für sich, in eigener Reihenfolge ---------- */
-const alleFragen = () => FRAGEN.concat(Object.keys(D.custom).map(id => Object.assign({ id, eigen:true }, D.custom[id])).sort((a, b) => (a.at || 0) - (b.at || 0)));
+const PROBE = raum.startsWith('probe');
+const alleFragen = () => (PROBE ? PROBEFRAGEN : FRAGEN).concat(Object.keys(D.custom).map(id => Object.assign({ id, eigen:true }, D.custom[id])).sort((a, b) => (a.at || 0) - (b.at || 0)));
 const frage = id => alleFragen().find(f => f.id === id);
 const streu = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ h >>> 13) >>> 0; };
 const meineFragen = () => alleFragen().map(f => [streu(ich + f.id), f]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -93,7 +94,7 @@ function handy() {
     if (dran.typ === 'quiz') return rahmen(h + `<div class="antw">${dran.o.map((o, i) => `<button class="f${i}" data-t="antwort" data-id="${dran.id}" data-a="${i}"><span class="zeichen">${FORM[i]}</span>${esc(o)}</button>`).join('')}</div>`);
     return rahmen(h + `<div><label for="sz">Deine Schätzung${dran.e ? ' (' + esc(dran.e) + ')' : ''}</label><input class="feld" id="sz" inputmode="decimal" autocomplete="off"></div>${meldung ? `<p class="fehler" role="alert">${esc(meldung)}</p>` : ''}<button class="knopf" data-t="schaetz" data-id="${dran.id}">Abschicken</button>`);
   }
-  const n = naechste(), knopf = n ? `<button class="knopf" data-t="weiter">${fertig ? 'Nächste Frage' : 'Erste Frage'}</button><p class="klein" style="text-align:center">${fertig} von ${alle.length} gespielt. Du kannst jederzeit Pause machen.</p>` : `<p style="text-align:center">Alles gespielt! Der Sieg wird nach dem Znacht gekürt.</p>`;
+  const n = naechste(), knopf = n ? `<button class="knopf" data-t="weiter">${fertig ? 'Nächste Frage' : 'Erste Frage'}</button><p class="klein" style="text-align:center">${fertig} von ${alle.length} gespielt. Du kannst jederzeit Pause machen.</p>` : PROBE ? `<button class="knopf" data-t="nochmals">Nochmals testen</button><p class="klein" style="text-align:center">Das war der Testlauf mit ${alle.length} Fragen.</p>` : `<p style="text-align:center">Alles gespielt! Der Sieg wird nach dem Znacht gekürt.</p>`;
   const f = zuletzt && frage(zuletzt), a = f && antwort(f.id);
   if (a) {
     const pk = punkteFuer(f, a.a), t = !hatGetippt(a) ? ['⏰', 'Zeit vorbei'] : pk ? ['🎉', '+' + pk + ' Punkte'] : ['🙈', 'Knapp daneben'];
@@ -244,6 +245,7 @@ const T = {
     wurzel.child('players/' + ich).update({ n:entw.n.slice(0, 16), e:entw.e, j:alt ? alt.j : JETZT }).catch(fehler);
   },
   weiter() { const n = naechste(); if (!n || laeuft()) return; zuletzt = null; meldung = ''; wurzel.child(`answers/${n.id}/${ich}`).set({ s:JETZT }).catch(fehler); window.scrollTo(0, 0); },
+  nochmals() { if (!PROBE) return; const n = {}; alleFragen().forEach(f => { n[`answers/${f.id}/${ich}`] = null; }); n[`players/${ich}/p`] = 0; n[`players/${ich}/g`] = 0; zuletzt = null; wurzel.update(n).catch(fehler); },
   antwort(d) { speichere(d.id, +d.a); },
   schaetz(d) { const z = alsZahl(feld('sz')); if (isNaN(z)) { meldung = 'Gib eine Zahl ein.'; return zeichne(); } speichere(d.id, z); },
   tab(d) { formLesen(); tab = d.id; zeichne(true); },
