@@ -674,6 +674,16 @@
         .suggest-day-name { font-weight: 700; margin-bottom: 4px; }
         .suggest-meal { padding: 2px 0; }
         .suggest-meal-label { color: var(--text-muted); font-weight: 600; }
+        .fridge-meal { padding: 16px 0; border-top: 1.5px solid var(--border); }
+        .fridge-meal h3 { font-size: 1.125rem; line-height: 1.25; }
+        .fridge-meal p { margin-top: 6px; }
+        .fridge-meal summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+        .fridge-meal ol { padding-left: 22px; }
+        .fridge-meal li { margin-bottom: 6px; }
+        .fridge-have { padding: 0 0 16px; }
+        .fridge-have label { display: block; margin-bottom: 6px; color: var(--text-muted); font-weight: 600; }
+        .fridge-have textarea { display: block; width: 100%; padding: 10px 12px; border: 1.5px solid var(--text-muted); border-radius: 10px; background: var(--card); color: var(--text); font-size: 1rem; line-height: 1.4; resize: vertical; }
+        .fridge-have .ghost-btn { margin-top: 10px; }
 
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -767,8 +777,9 @@
                 <p>
                     <strong>Mikrofon (gratis):</strong> Der Browser wandelt deine Stimme in Text um und schickt den Ton dafür je nach Browser an seinen Anbieter, zum Beispiel Google. In der Packliste sprichst du über das Mikrofon der Handytastatur.<br><br>
                     <strong>Foto → Einkauf (mit API-Key):</strong> Kassenzettel oder Liste fotografieren, Claude liest die Items aus und schlägt Einträge vor.<br><br>
+                    <strong>Kühlschrank → Znacht (mit API-Key):</strong> Kühlschrank fotografieren, Claude schlägt drei Low-Carb-Znacht vor. Das Foto geht dafür an Anthropic und wird in der App nicht gespeichert.<br><br>
                     <strong>Menü-Vorschlag (mit API-Key):</strong> Claude generiert einen Wochenplan basierend auf Saison und schon geplanten Mahlzeiten.<br><br>
-                    Kosten pro Anfrage: ~1-3 Rappen. API-Key wird nur lokal gespeichert.
+                    Kosten pro Anfrage: ein paar Rappen. API-Key wird nur lokal gespeichert.
                 </p>
             </details>
         </div>
@@ -776,6 +787,7 @@
 
     <!-- Hidden Photo Input für Foto-OCR -->
     <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoSelected(event)">
+    <input type="file" id="fridge-input" accept="image/*" capture="environment" style="display:none;" onchange="handleFridgePhoto(event)">
 
     <!-- Voice transcript bubble -->
     <div class="voice-bubble" id="voice-bubble">
@@ -864,11 +876,18 @@
                 <button class="week-btn" onclick="selectWeek('next')">Nächste Woche</button>
             </div>
             <div class="day-chips" id="day-chips"></div>
+            <div class="ai-action-bar">
+                <button class="ai-btn" id="fridge-btn" onclick="triggerFridgePhoto()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    Kühlschrank fotografieren
+                </button>
+            </div>
         </div>
         <div class="sheet-body">
             <div id="suggest-result"></div>
             <div id="menu-content"></div>
             <p class="section-hint">Tippe auf ein Gericht, um es zu ändern.</p>
+            <div id="fridge-result" aria-live="polite" style="margin-top:20px;scroll-margin-top:calc(76px + env(safe-area-inset-top));"></div>
         </div>
     </div>
 
@@ -1072,7 +1091,7 @@
     // ============================================================
     // CONSTANTS – v2 nutzt eigene Storage Keys + Firebase Pfad
     // ============================================================
-    const APP_VERSION = 'v2.22.0';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
+    const APP_VERSION = 'v2.23.0';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
     const STORAGE_KEY = 'familieHeineckeAppV2';
     const USER_KEY = 'familieHeineckeUserV2';
     const THEME_KEY = 'familieHeineckeThemeV2';
@@ -1082,6 +1101,7 @@
     const API_KEY_STORAGE = 'familieHeineckeApiKeyV2';
     const OUTBOX_KEY = 'familieHeineckeOutboxV2:';    // + TAB_ID: Änderungen, die der Server noch nicht bestätigt hat
     const DEVICE_KEY = 'familieHeineckeGeraetV2';
+    const FRIDGE_KEY = 'familieHeineckeKuehlschrankV2';   // letzte Znacht-Ideen, nur auf diesem Gerät
     const TRIP_KEY = 'familieHeineckeReiseV2';        // geöffnete Packliste, bewusst pro Gerät
 
     const FIREBASE_CONFIG = {
@@ -4603,6 +4623,14 @@
         return { key: 'winter', label: 'Winter' };
     }
 
+    // Saisonale Zutaten je Jahreszeit – steuert auch die Low-Carb-Znacht saisonal.
+    const SEASONAL_VEG = {
+        fruehling: 'grüner & weisser Spargel, Bärlauch, junger Spinat, Radiesli, Frühlingszwiebeln, Kefen, Nüsslisalat, Rhabarber',
+        sommer: 'Zucchini, Tomaten, Peperoni, Auberginen, Gurken, grüne Bohnen, Fenchel, frische Kräuter, Beeren, Mais',
+        herbst: 'Kürbis, Steinpilze & Champignons, Federkohl, Randen, Pastinaken, Wirz, Krautstiel, Trauben, Birnen',
+        winter: 'Wirsing, Rosenkohl, Lauch, Randen, Sellerie, Chicorée, Pastinaken, Schwarzwurzeln, Kabis, Rotkraut'
+    };
+
     async function suggestMenu() {
         if (!requireApiKey()) return;
         const resultEl = document.getElementById('suggest-result');
@@ -4636,13 +4664,6 @@
             const klassikerList = FAMILY_RECIPES.klassiker_ch.map(r => '- ' + r).join('\n');
             const lowCarbList = (FAMILY_RECIPES.low_carb || []).map(r => '- ' + r).join('\n');
 
-            // Saisonale Zutaten je Jahreszeit – steuert auch die Low-Carb-Znacht saisonal.
-            const SEASONAL_VEG = {
-                fruehling: 'grüner & weisser Spargel, Bärlauch, junger Spinat, Radiesli, Frühlingszwiebeln, Kefen, Nüsslisalat, Rhabarber',
-                sommer: 'Zucchini, Tomaten, Peperoni, Auberginen, Gurken, grüne Bohnen, Fenchel, frische Kräuter, Beeren, Mais',
-                herbst: 'Kürbis, Steinpilze & Champignons, Federkohl, Randen, Pastinaken, Wirz, Krautstiel, Trauben, Birnen',
-                winter: 'Wirsing, Rosenkohl, Lauch, Randen, Sellerie, Chicorée, Pastinaken, Schwarzwurzeln, Kabis, Rotkraut'
-            };
             const seasonalVeg = SEASONAL_VEG[season.key] || '';
 
             // Low-Carb fürs Znacht: dauerhaft aktiv (Entscheid Michèle, Juni 2026).
@@ -4791,6 +4812,212 @@
     }
 
     // ============================================================
+    // KÜHLSCHRANK → ZNACHT (Claude Vision)
+    // Foto machen, drei Low-Carb-Znacht erhalten. Das Foto wird nicht gespeichert.
+    // ============================================================
+    const FRIDGE_CATS = ['Gemüse','Früchte','Milchprodukte','Fleisch & Fisch','Brot & Gebäck','Getränke','Haushalt','Sonstiges'];
+    let fridge = null;          // { zeit, vorrat: 'Text', gerichte: [...] }
+    let fridgeRunning = false;
+
+    function triggerFridgePhoto() {
+        if (fridgeRunning || !requireApiKey()) return;
+        document.getElementById('fridge-input').click();
+    }
+
+    async function handleFridgePhoto(event) {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = '';
+        if (!file || !requireApiKey()) return;
+        await suggestFromFridge(async () => [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await photoToBase64(file) } },
+            { type: 'text', text: 'Das ist unser Kühlschrank. Was können wir daraus zum Znacht kochen?' }
+        ]);
+    }
+
+    // Zutatenliste von Hand korrigiert → ohne neues Foto nochmals fragen
+    function suggestFromStock() {
+        const stock = document.getElementById('fridge-stock').value.trim();
+        if (!stock || !requireApiKey()) return;
+        fridge.vorrat = stock;   // Korrektur bleibt auch bei einem Fehler stehen
+        const old = fridge.gerichte.map(g => g.name).join(', ');
+        suggestFromFridge(async () => [{ type: 'text', text:
+            'Das haben wir zu Hause (von uns geprüft, übernimm die Liste genau so in "vorrat"): ' + stock +
+            '\n\nWas können wir daraus zum Znacht kochen? Schlag andere Gerichte vor als vorhin: ' + old }]);
+    }
+
+    function fridgePrompt() {
+        const now = new Date();
+        const season = currentSeason(now);
+        const weekend = now.getDay() === 0 || now.getDay() === 6;
+        const recent = [];
+        [getWeekKey(-1), getWeekKey(0)].forEach(wk => Object.values(appData.menu[wk] || {}).forEach(m => {
+            if (m && m.znacht && m.znacht !== 'Alex Special') recent.push(m.znacht);
+        }));
+        return 'Du bist die Köchin einer Schweizer Familie (2 Erwachsene, 2 kleine Kinder) und schlägst ein Znacht vor aus dem, was im Kühlschrank ist.\n\n' +
+            'ZUTATEN:\n' +
+            '- Nenne in "vorrat" nur Lebensmittel, die du auf dem Bild wirklich erkennst. Rate nicht, was in geschlossenen Dosen oder Behältern ist.\n' +
+            '- Immer vorhanden sind Öl, Essig, Salz, Pfeffer, Gewürze, Bouillon, Zwiebeln und Knoblauch. Diese nie unter "fehlt" aufführen.\n' +
+            '- Baue jedes Gericht hauptsächlich aus dem Vorrat. Höchstens 3 weitere Zutaten dürfen fehlen, die gehören unter "fehlt". Mindestens ein Gericht soll möglichst ohne Einkauf gehen.\n' +
+            '- Was schnell verdirbt, zuerst aufbrauchen.\n\n' +
+            'GERICHTE:\n' +
+            '- Genau 3 deutlich verschiedene Znacht, mindestens eines vegetarisch.\n' +
+            '- LOW-CARB: keine Pasta, kein Reis, keine Kartoffeln, kein Brot, keine Knödel, Spätzli, Couscous, Polenta oder Mais, auch wenn sie im Kühlschrank sind. Sättigung über Gemüse, Salat, Ei, Käse, Fleisch, Fisch, Tofu oder wenig Hülsenfrüchte.\n' +
+            '- Keine rohen Rüebli (gekocht ist gut). Keine Allergien, die Kinder essen alles mit.\n' +
+            '- Höchstens ' + (weekend ? '45' : '30') + ' Minuten.\n' +
+            '- Saison ' + season.label + ': ' + SEASONAL_VEG[season.key] + '.\n' +
+            (recent.length ? '- Das steht diese oder letzte Woche schon auf dem Menüplan, nicht wiederholen: ' + recent.join(', ') + '\n' : '') +
+            '- Schweizer Begriffe (Rüebli, Poulet, Peperoni, Rahm), kein ß.\n\n' +
+            'Antworte AUSSCHLIESSLICH mit diesem JSON, ohne Erklärung:\n' +
+            '{"vorrat":["…"],"gerichte":[{"name":"kurzer Name wie auf dem Menüplan","minuten":25,"vegi":false,"nutzt":["Zutat aus dem Vorrat"],"fehlt":[{"text":"Zutat","category":"' + FRIDGE_CATS.join('|') + '"}],"schritte":["3 bis 5 kurze Schritte mit Mengen für 4"]}]}\n' +
+            'Sind auf dem Bild keine Lebensmittel zu erkennen, antworte {"vorrat":[],"gerichte":[]}.';
+    }
+
+    // Antwort der KI auf die erwartete Form bringen (alles Text, nichts Unerwartetes)
+    function cleanFridge(raw) {
+        const texts = list => (Array.isArray(list) ? list : []).filter(t => typeof t === 'string' && t.trim()).map(t => t.trim());
+        const dishes = (raw && Array.isArray(raw.gerichte) ? raw.gerichte : []).filter(g => g && typeof g.name === 'string' && g.name.trim());
+        return {
+            zeit: Date.now(),
+            vorrat: texts(raw && raw.vorrat).join(', '),
+            gerichte: dishes.slice(0, 3).map(g => ({
+                name: g.name.trim(),
+                minuten: Math.round(Number(g.minuten)) || 0,
+                vegi: g.vegi === true,
+                nutzt: texts(g.nutzt),
+                fehlt: (Array.isArray(g.fehlt) ? g.fehlt : [])
+                    .map(f => typeof f === 'string' ? { text: f } : f)
+                    .filter(f => f && typeof f.text === 'string' && f.text.trim())
+                    .map(f => ({ text: f.text.trim(), category: FRIDGE_CATS.includes(f.category) ? f.category : guessCategory(f.text) })),
+                schritte: texts(g.schritte)
+            }))
+        };
+    }
+
+    async function suggestFromFridge(buildContent) {
+        if (fridgeRunning) return;
+        fridgeRunning = true;
+        const btn = document.getElementById('fridge-btn');
+        const el = document.getElementById('fridge-result');
+        btn.disabled = true;
+        el.innerHTML = '<div class="ocr-panel"><div class="ocr-loading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3.51-7.13"/><polyline points="21 4 21 12 13 12"/></svg>Znacht-Ideen werden gesucht…</div></div>';
+        showFridge();
+        try {
+            const content = await buildContent();
+            const response = await callClaude({
+                model: 'claude-sonnet-4-6',
+                maxTokens: 4000,
+                system: fridgePrompt(),
+                messages: [{ role: 'user', content: content }]
+            });
+            const result = cleanFridge(extractJson(response));
+            if (!result.gerichte.length) throw new Error('Keine Lebensmittel erkannt. Versuch es nochmals mit offener Tür und mehr Licht.');
+            fridge = result;
+            storeFridge();
+            renderFridge();
+            buzz(12);
+        } catch (e) {
+            console.error(e);
+            // Frühere Ideen bleiben erhalten, der Fehler steht darüber
+            renderFridge(e.message);
+        } finally {
+            fridgeRunning = false;
+            btn.disabled = false;
+        }
+        showFridge();
+    }
+
+    function showFridge() {
+        if (currentTab === 'menu') document.getElementById('fridge-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function storeFridge() {
+        try { localStorage.setItem(FRIDGE_KEY, JSON.stringify(fridge)); } catch (e) {}
+    }
+
+    // Am Morgen ausgesucht, am Abend gekocht: Ideen und Kochschritte bleiben bis am nächsten Tag
+    function restoreFridge() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(FRIDGE_KEY) || 'null');
+            if (saved && Date.now() - saved.zeit < 36 * 3600 * 1000) fridge = saved;
+            else localStorage.removeItem(FRIDGE_KEY);
+            renderFridge();
+        } catch (e) { fridge = null; }
+    }
+
+    function closeFridge() {
+        fridge = null;
+        localStorage.removeItem(FRIDGE_KEY);
+        renderFridge();
+    }
+
+    function renderFridge(error) {
+        const el = document.getElementById('fridge-result');
+        const errorHtml = error ? '<div class="ocr-panel" role="alert"><div class="ocr-panel-title">Das hat nicht geklappt</div><div style="color:var(--danger);">' + escapeHtml(error) + '</div></div>' : '';
+        if (!fridge) { el.innerHTML = errorHtml; return; }
+        let html = '<div class="ocr-panel"><div class="ocr-panel-title">Znacht aus dem Kühlschrank</div>' +
+            '<div class="fridge-have"><label for="fridge-stock">Das habe ich erkannt. Stimmt etwas nicht, ändere es hier:</label>' +
+            '<textarea id="fridge-stock" rows="3" maxlength="1500">' + escapeHtml(fridge.vorrat) + '</textarea>' +
+            '<button class="ghost-btn" onclick="suggestFromStock()">Andere Ideen</button></div>';
+        fridge.gerichte.forEach((g, i) => {
+            const meta = [g.minuten ? g.minuten + ' Min.' : '', g.vegi ? 'Vegi' : ''].filter(Boolean).join(' · ');
+            html += '<div class="fridge-meal"><h3>' + escapeHtml(g.name) + '</h3>' +
+                (meta ? '<p class="suggest-meal-label">' + meta + '</p>' : '') +
+                (g.nutzt.length ? '<p><span class="suggest-meal-label">Vorhanden:</span> ' + escapeHtml(g.nutzt.join(', ')) + '</p>' : '') +
+                '<p><span class="suggest-meal-label">Fehlt:</span> ' + (g.fehlt.length ? escapeHtml(g.fehlt.map(f => f.text).join(', ')) : 'nichts') + '</p>' +
+                (g.schritte.length ? '<details><summary>So geht es</summary><ol>' + g.schritte.map(t => '<li>' + escapeHtml(t) + '</li>').join('') + '</ol></details>' : '') +
+                '<div class="ocr-actions"><button class="add-btn" onclick="planFridgeMeal(' + i + ',0)">Heute</button>' +
+                '<button class="ghost-btn" onclick="planFridgeMeal(' + i + ',1)">Morgen</button>' +
+                (g.fehlt.length ? '<button class="ghost-btn" onclick="buyFridgeMissing(' + i + ')">Fehlendes einkaufen</button>' : '') +
+                '</div></div>';
+        });
+        html += '<div class="ocr-actions"><button class="ghost-btn" onclick="closeFridge()">Schliessen</button></div></div>';
+        el.innerHTML = errorHtml + html;
+    }
+
+    // Gericht als Znacht eintragen. Ein Rezept-Link des alten Gerichts passt dann nicht mehr und fällt weg.
+    function planFridgeMeal(index, inDays) {
+        const names = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+        const today = new Date().getDay();
+        const day = names[(today + inDays) % 7];
+        const weekKey = getWeekKey(inDays && today === 0 ? 1 : 0);
+        const set = (value, link) => {
+            if (!appData.menu[weekKey]) appData.menu[weekKey] = {};
+            if (!appData.menu[weekKey][day]) appData.menu[weekKey][day] = {};
+            appData.menu[weekKey][day].znacht = value;
+            const links = appData.menuLinks[weekKey] && appData.menuLinks[weekKey][day];
+            if (links) delete links.znacht;
+            if (link) {
+                if (!appData.menuLinks[weekKey]) appData.menuLinks[weekKey] = {};
+                if (!appData.menuLinks[weekKey][day]) appData.menuLinks[weekKey][day] = {};
+                appData.menuLinks[weekKey][day].znacht = link;
+            }
+            saveData();
+            renderCurrentTab();
+        };
+        const before = ((appData.menu[weekKey] || {})[day] || {}).znacht || '';
+        const linkBefore = ((appData.menuLinks[weekKey] || {})[day] || {}).znacht || '';
+        set(fridge.gerichte[index].name, '');
+        buzz(12);
+        showToast('Znacht am ' + day + ' eingetragen' + (before ? ', ersetzt «' + escapeHtml(before) + '»' : ''), () => set(before, linkBefore), 6000);
+    }
+
+    function buyFridgeMissing(index) {
+        const open = new Set(appData.shopping.filter(i => !i.checked).map(i => i.text.toLowerCase()));
+        const added = fridge.gerichte[index].fehlt.filter(f => !open.has(f.text.toLowerCase()))
+            .map(f => ({ id: newId(), text: f.text, category: f.category, checked: false }));
+        if (!added.length) { showToast('Steht schon alles auf der Einkaufsliste', null, 2500); return; }
+        appData.shopping.push(...added);
+        saveData();
+        buzz(12);
+        const ids = new Set(added.map(i => i.id));
+        showToast('Auf der Einkaufsliste: ' + escapeHtml(added.map(i => i.text).join(', ')), () => {
+            appData.shopping = appData.shopping.filter(i => !ids.has(i.id));
+            saveData();
+            renderCurrentTab();
+        }, 5000);
+    }
+
+    // ============================================================
     // STARTUP
     // ============================================================
     // AUTO-MENÜ: generiert beim App-Öffnen ein Menü für die nächste Woche,
@@ -4920,6 +5147,7 @@
         setupPackMove();
         initVoice();
         updateAiStatusBadge();
+        restoreFridge();
         // App blieb offen (z.B. über Nacht): Datum und «Heute» beim Zurückkehren auffrischen
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden && currentTab === 'dashboard') renderDashboard();
