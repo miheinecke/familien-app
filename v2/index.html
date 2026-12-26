@@ -98,7 +98,6 @@
         [data-tab="shopping"] { --area: var(--c-shopping); }
         [data-tab="todos"] { --area: var(--c-todos); }
         [data-tab="packliste"] { --area: var(--c-pack); }
-        [data-tab="reinigung"] { --area: var(--c-clean); }
         /* Im dunklen Modus trägt die Bereichsfarbe die Knöpfe und Häkchen */
         [data-theme="dark"] body { --primary-green: var(--area); }
 
@@ -369,6 +368,10 @@
             font-weight: 600;
         }
         .week-btn.active, .filter-tab.active { color: var(--text); border-bottom-color: currentColor; }
+        .area-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 14px; padding: 4px; border-radius: 16px; background: rgba(23, 38, 31, 0.12); }
+        .area-switch button { min-height: 44px; border: none; border-radius: 12px; background: none; color: var(--ink); font-size: 1.0625rem; font-weight: 700; }
+        .area-switch button.active { background: var(--ink); color: #FFFFFF; }
+        .area-count:not(:empty) { margin-left: 8px; font-weight: 500; }
 
         /* ==================== MENÜ ==================== */
         .day-chips { display: grid; grid-template-columns: repeat(7, 1fr); margin: 14px -14px 0; }
@@ -593,6 +596,7 @@
         .pack-voice-foot .add-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
 
         /* ==================== REINIGUNG ==================== */
+        .due-cleaning { margin: 0 calc(var(--gap) * -1); }
         .cleaning-last-done, .cleaning-note { font-size: 0.875rem; color: var(--text-muted); }
 
         /* ==================== ANMELDEN / AUSWAHL ==================== */
@@ -933,6 +937,10 @@
     <div class="section" id="section-todos">
         <div class="sheet-top">
             <h2 class="section-title">Todos</h2>
+            <div class="area-switch">
+                <button class="active" aria-current="true" onclick="switchTab('todos')">Aufgaben</button>
+                <button onclick="switchTab('reinigung')">Putzen<span class="area-count" data-cleaning-due></span></button>
+            </div>
             <div class="progress-container" id="todo-progress">
                 <div class="progress-bar"><div class="progress-fill" id="todo-progress-fill"></div></div>
                 <div class="progress-text" id="todo-progress-text"></div>
@@ -955,6 +963,7 @@
                 <button class="add-btn plus" onclick="addTodo()" aria-label="Hinzufügen">+</button>
             </div>
             <div id="todo-list"></div>
+            <div id="todo-cleaning"></div>
         </div>
     </div>
 
@@ -1009,8 +1018,11 @@
     <!-- ==================== REINIGUNG ==================== -->
     <div class="section" id="section-reinigung">
         <div class="sheet-top">
-            <h2 class="section-title">Reinigung</h2>
-            <p class="section-hint">Was regelmässig ansteht</p>
+            <h2 class="section-title">Todos</h2>
+            <div class="area-switch">
+                <button onclick="switchTab('todos')">Aufgaben</button>
+                <button class="active" aria-current="true" onclick="switchTab('reinigung')">Putzen<span class="area-count" data-cleaning-due></span></button>
+            </div>
             <div class="progress-container" id="cleaning-progress">
                 <div class="progress-bar"><div class="progress-fill" id="cleaning-progress-fill"></div></div>
                 <div class="progress-text" id="cleaning-progress-text"></div>
@@ -1063,10 +1075,6 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 7V5a4 4 0 00-8 0v2"/><line x1="12" y1="11" x2="12" y2="15"/><line x1="10" y1="13" x2="14" y2="13"/></svg>
             <span>Packen</span>
         </button>
-        <button class="nav-item" onclick="switchTab('reinigung')" data-tab="reinigung">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"/><path d="M19 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z"/></svg>
-            <span>Putzen</span>
-        </button>
     </nav>
 
     <!-- ==================== FLOATING MIC BUTTON ==================== -->
@@ -1091,7 +1099,7 @@
     // ============================================================
     // CONSTANTS – v2 nutzt eigene Storage Keys + Firebase Pfad
     // ============================================================
-    const APP_VERSION = 'v2.23.0';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
+    const APP_VERSION = 'v2.24.0';    // gleich wie CACHE_VERSION in sw.js, steht in den Einstellungen
     const STORAGE_KEY = 'familieHeineckeAppV2';
     const USER_KEY = 'familieHeineckeUserV2';
     const THEME_KEY = 'familieHeineckeThemeV2';
@@ -1734,11 +1742,12 @@
     function switchTab(tab) {
         endPackDrag(false);
         currentTab = tab;
-        document.body.dataset.tab = tab;
+        const navTab = tab === 'reinigung' ? 'todos' : tab;    // Putzen gehört zu den Todos
+        document.body.dataset.tab = navTab;
         document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
         document.getElementById('section-' + tab).classList.add('active');
         document.querySelectorAll('.nav-item').forEach(n => {
-            n.classList.toggle('active', n.dataset.tab === tab);
+            n.classList.toggle('active', n.dataset.tab === navTab);
         });
         renderCurrentTab();
         buzz(5);
@@ -2159,6 +2168,7 @@
         }
         document.getElementById('todo-list').innerHTML = html;
 
+        renderDueCleaning();
         attachSwipeHandlers('todo-list', deleteTodo);
         attachDragSort('todo-list', (fromId, toId) => reorderTodo(fromId, toId));
 
@@ -2182,6 +2192,15 @@
         if (item) {
             item.checked = !item.checked;
             buzz(item.checked ? 12 : 6);
+            const same = item.checked ? dueCleaning().filter(c => sameJob(item, c)) : [];
+            if (same.length) {
+                // Gleiche Arbeit steht auch im Putzplan: dort mit abhaken
+                finishCleaning(same, 'Auch im Putzplan erledigt: ' + same.map(c => escapeHtml(c.text)).join(', '), () => {
+                    const todo = appData.todos.find(i => i.id === id);
+                    if (todo) todo.checked = false;
+                });
+                return;
+            }
             saveData();
             renderTodos();
         }
@@ -3425,7 +3444,92 @@
     };
     const frequencyOrder = ['weekly', 'biweekly', 'monthly', 'quarterly', 'biannual', 'annual'];
 
+    // Fälligkeit wie auf dem Frame (frame-menu/uebersicht.py): gleiche Tage, gleiche Ausnahmen, gleiche Reihenfolge
+    const frequencyDays = { weekly: 7, biweekly: 14, monthly: 30, quarterly: 91, biannual: 182, annual: 365 };
+    const cleaningTeamTasks = ['staubsaugen', 'böden wischen', 'badezimmer reinigen', 'küche gründlich reinigen', 'staubwischen'];
+    const cleaningVerbs = /putz|reinig|wasch|saug|wisch|lüft|entkalk|abtau/;
+
+    function cleaningAge(item) {
+        const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(item.lastDone || '').trim());
+        if (!m) return null;
+        const now = new Date();
+        return Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(+m[3], m[2] - 1, +m[1])) / 86400000);
+    }
+
+    function dueCleaning() {
+        const ratio = i => {
+            const age = cleaningAge(i);
+            return age === null ? Infinity : age / (frequencyDays[i.frequency] || 30);
+        };
+        return (appData.reinigung || []).filter(i => {
+            const text = i.text.toLowerCase();
+            const note = String(i.note || '').toLowerCase();
+            if (note.includes('putzfrau') || note.includes('putzteam') || cleaningTeamTasks.some(t => text.includes(t))) return false;
+            const age = cleaningAge(i);
+            return age === null ? !i.checked : age >= (frequencyDays[i.frequency] || 30) - 1;
+        }).sort((a, b) => {
+            const x = ratio(a), y = ratio(b);
+            return x === y ? 0 : y - x;
+        });
+    }
+
+    // Gleiche Arbeit in beiden Listen, z.B. «Fenster putzen (Herbst)» und «Fenster putzen»
+    function sameJob(todo, cleaning) {
+        const a = todo.text.toLowerCase(), b = cleaning.text.toLowerCase();
+        if (a.trim() === b.trim()) return true;
+        const first = t => (t.match(/[a-zäöüéè]+/) || [''])[0];
+        return first(a).length >= 5 && first(a) === first(b) && cleaningVerbs.test(a) && cleaningVerbs.test(b);
+    }
+
+    function finishCleaning(items, message, undoMore) {
+        const before = items.map(i => ({ id: i.id, checked: i.checked, lastDone: i.lastDone }));
+        const now = new Date();
+        items.forEach(i => {
+            i.checked = true;
+            i.lastDone = now.getDate() + '.' + (now.getMonth() + 1) + '.' + now.getFullYear();
+        });
+        saveData();
+        renderCurrentTab();
+        showToast(message, () => {
+            before.forEach(old => {
+                const item = (appData.reinigung || []).find(i => i.id === old.id);
+                if (item) Object.assign(item, { checked: old.checked, lastDone: old.lastDone });
+            });
+            if (undoMore) undoMore();
+            saveData();
+            renderCurrentTab();
+        });
+    }
+
+    function finishDueCleaning(id) {
+        const item = (appData.reinigung || []).find(i => i.id === id);
+        if (!item) return;
+        buzz(12);
+        finishCleaning([item], '„' + escapeHtml(item.text) + '" erledigt');
+    }
+
+    function renderCleaningCount() {
+        const n = dueCleaning().length;
+        document.querySelectorAll('[data-cleaning-due]').forEach(el => { el.textContent = n ? n + ' fällig' : ''; });
+    }
+
+    // Fälliges aus dem Putzplan direkt unter den Todos
+    function renderDueCleaning() {
+        renderCleaningCount();
+        const openTodos = (appData.todos || []).filter(t => !t.checked);
+        const due = todoFilter === 'erledigt' ? [] : dueCleaning().filter(c => !openTodos.some(t => sameJob(t, c)));
+        document.getElementById('todo-cleaning').innerHTML = due.length === 0 ? '' :
+            '<div class="cleaning-frequency-header"><span>Putzen: jetzt fällig</span><span class="cleaning-frequency-badge">' + due.length + '</span></div>' +
+            due.map(item =>
+                '<div class="cleaning-item due-cleaning">' +
+                    '<div role="checkbox" tabindex="0" aria-checked="false" aria-label="' + escapeHtml(item.text) + '" class="checkbox" onclick="finishDueCleaning(' + item.id + ')"></div>' +
+                    '<div class="cleaning-item-info"><span class="cleaning-item-text">' + escapeHtml(item.text) + '</span>' +
+                    '<div class="cleaning-last-done">' + (frequencyLabels[item.frequency] || '') + ', ' + (item.lastDone ? 'zuletzt ' + escapeHtml(item.lastDone) : 'noch nie erledigt') + '</div></div>' +
+                '</div>').join('');
+    }
+
     function renderCleaning() {
+        renderCleaningCount();
         const list = appData.reinigung || [];
         const total = list.length;
         const checked = list.filter(i => i.checked).length;
@@ -4155,7 +4259,7 @@
             saveData();
             switchTab(target);
             buzz(15);
-            const labels = { shopping: 'Einkauf', todos: 'Todos', reinigung: 'Reinigung' };
+            const labels = { shopping: 'Einkauf', todos: 'Todos', reinigung: 'Todos, Putzen' };
             showToast('✓ ' + added + ' Eintrag/Einträge in ' + (labels[target] || target), null, 2500);
         } else {
             showToast('Konnte nichts erkennen', null, 2500);
