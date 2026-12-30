@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Die App lädt nichts nach und schickt nichts weg: Verbindungen sind nur zu den eigenen App-Dateien erlaubt. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'self' blob:">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17261F">
+<title>Familientagebuch</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="schriften.css">
+<style>
+:root{--ink:#17261F;--muted:#56635C;--linie:#D5DDD8;--grau:#EDF1EE;--r:28px;--area:#FFD36B;--nav:calc(66px + env(safe-area-inset-bottom))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:var(--ink)}
+body{overflow-x:clip;margin:0 auto;max-width:640px;min-height:100dvh;padding-bottom:var(--nav);color:var(--ink);font-family:'Familjen Grotesk',system-ui,sans-serif;font-size:1.0625rem;line-height:1.4}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.top{display:flex;align-items:center;justify-content:space-between;color:#fff;padding:calc(8px + env(safe-area-inset-top)) 10px 8px 20px;font-weight:700;min-height:56px}
+.top button{min-height:44px;padding:0 12px;font-weight:600;color:#D3DDD7}
+/* Jahr und Monat */
+.kopf{background:var(--area);border-radius:var(--r) var(--r) 0 0;padding:18px 20px 48px}
+.jahre{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none}
+.jahre button,.wer button{flex:none;min-height:44px;font-weight:600;border-bottom:3px solid transparent;color:rgba(23,38,31,.75)}
+.jahre .an,.wer .an{color:var(--ink);border-color:var(--ink)}
+.monat{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+h1{font-size:clamp(2.6rem,13.5vw,4rem);font-weight:700;letter-spacing:-.05em;line-height:1;margin:0 0 0 -.04em}
+.pfeile{display:flex;gap:6px}
+.pfeile button{width:46px;height:46px;border-radius:50%;background:rgba(23,38,31,.12);font-size:22px;font-weight:700}
+.pfeile button:disabled{opacity:.3}
+.blatt{background:#fff;border-radius:var(--r) var(--r) 0 0;margin-top:calc(var(--r)*-1);padding-top:18px;min-height:60vh}
+/* Kalender: Tage mit Eintrag zeigen ihr erstes Foto */
+.kal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:0 20px}
+.kal span,.kal button{aspect-ratio:1;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#77857D}
+.kal span.wt{aspect-ratio:auto;font-size:.85rem;font-weight:600;color:var(--muted)}
+.kal button{position:relative;overflow:hidden;background:var(--area);color:var(--ink);font-weight:700}
+.kal button.mit{color:#fff;text-shadow:0 1px 5px rgba(23,38,31,.95)}
+.kal img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kal b{position:relative;font-weight:700}
+.wer{display:flex;gap:18px;overflow-x:auto;padding:8px 20px 0;scrollbar-width:none}
+article{padding:18px 20px 22px;border-top:1.5px solid var(--linie);scroll-margin-top:0}
+#tage article:first-child{border-top:0}
+.datum{font-size:1.45rem;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+h3{font-size:1.2rem;font-weight:700;margin:6px 0 2px}
+p{white-space:pre-wrap;margin:4px 0 0}
+.leise{color:var(--muted)}
+.fotos{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+.fotos::after{content:"";flex:1e4 0 0}
+.fotos button{position:relative;flex:var(--v) 1 calc(var(--v)*128px);aspect-ratio:var(--v);border-radius:12px;overflow:hidden;background:var(--grau)}
+.fotos img{display:block;width:100%;height:100%}
+.fotos i{position:absolute;right:7px;top:2px;color:#FFD36B;font-style:normal;text-shadow:0 0 5px rgba(23,38,31,.8)}
+.leer{padding:24px 20px 60px}
+/* Unten wie in der Familienapp */
+.unten{position:fixed;bottom:0;left:0;right:0;z-index:3;display:flex;gap:4px;max-width:640px;margin:0 auto;padding:0 6px calc(6px + env(safe-area-inset-bottom));background:var(--ink)}
+.unten button{flex:1;height:60px;border-radius:0 0 18px 18px;color:#D3DDD7;font-weight:700}
+.unten button.an{background:#fff;color:var(--ink)}
+#ferien{position:fixed;inset:0 0 var(--nav);z-index:2;max-width:640px;margin:0 auto;background:var(--ink);padding-top:env(safe-area-inset-top)}
+#ferien iframe{border:0;width:100%;height:100%;display:block}
+/* Start und Einstellungen */
+#start{min-height:100dvh;margin-bottom:calc(var(--nav)*-1);background:#93D9B7;display:flex;flex-direction:column;justify-content:flex-end;position:relative;z-index:4}
+#start div{background:#fff;border-radius:var(--r) var(--r) 0 0;padding:26px 20px calc(34px + env(safe-area-inset-bottom))}
+#start h1{margin-bottom:12px;font-size:clamp(2.3rem,12vw,3.6rem)}
+.gross-k{display:block;width:100%;min-height:56px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700;margin-top:18px}
+.klein-k{display:block;width:100%;min-height:48px;font-weight:600;margin-top:6px;color:var(--muted)}
+dialog{border:0;border-radius:var(--r);padding:24px 20px;width:min(92vw,460px);color:var(--ink)}
+dialog::backdrop{background:rgba(23,38,31,.8)}
+dialog h2{font-size:1.8rem;letter-spacing:-.035em;line-height:1.05;margin:0 0 10px}
+#gross{position:fixed;inset:0;z-index:5;background:rgba(23,38,31,.98);display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:pan-y pinch-zoom}
+#gross img{max-width:100vw;max-height:82vh}
+#gt{color:#fff;margin-top:12px;font-weight:600;padding:0 76px;text-align:center;min-height:3em}
+#gross button{position:absolute;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:22px}
+#gross :focus-visible,.top :focus-visible,.unten :focus-visible{outline-color:#fff}
+#gz{right:14px;top:calc(14px + env(safe-area-inset-top))}#gl{left:14px;bottom:calc(18px + env(safe-area-inset-bottom))}#gr{right:14px;bottom:calc(18px + env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<section id="start" hidden><div>
+  <h1>Familien&shy;tagebuch</h1>
+  <p id="hinweis">Wähle im kDrive die Datei «Familientagebuch.tagebuch» aus dem Ordner «Handy». Sie wird auf diesem Handy gespeichert, danach geht alles auch ohne Internet.</p>
+  <button class="gross-k" id="laden">Datei auswählen</button>
+  <button class="klein-k" id="probe" hidden>Mit Beispielbildern ausprobieren</button>
+</div></section>
+<div id="buch" hidden>
+  <div class="top"><span id="name">Familientagebuch</span><button id="mehr">Aktualisieren</button></div>
+  <div class="kopf"><div class="jahre" id="jahre"></div><div class="monat"><h1 id="monat"></h1><div class="pfeile"><button id="zurueck" aria-label="Vorheriger Monat">‹</button><button id="vor" aria-label="Nächster Monat">›</button></div></div></div>
+  <div class="blatt"><div class="kal" id="kal"></div><div class="wer" id="wer"></div><main id="tage"></main></div>
+</div>
+<div id="ferien" hidden></div>
+<nav class="unten" id="unten" hidden><button data-t="buch" class="an">Tagebuch</button><button data-t="ferien">Ferien</button></nav>
+<div id="gross" hidden><img id="gi" alt=""><div id="gt"></div><button id="gz" aria-label="Schliessen">×</button><button id="gl" aria-label="Vorheriges Bild">‹</button><button id="gr" aria-label="Nächstes Bild">›</button></div>
+<dialog id="dlg"><h2>Neue Einträge holen</h2><p id="stand"></p><button class="gross-k" id="neu">Neue Datei auswählen</button><button class="klein-k" id="weg">Tagebuch von diesem Handy entfernen</button><button class="klein-k" id="zu">Abbrechen</button></dialog>
+<input type="file" id="datei" hidden>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i);};
+var MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],WT=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'],
+    FARBEN=['#FFA48F','#C9B3F4','#93D9B7','#FFD36B','#9CCBF2'];
+var P=null,datei=null,basis=0,monate=[],jetzt=null,wer='alle',liste=[],gi=0,urls={};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e;}
+function lang(d){var t=d.split('-');return WT[new Date(+t[0],t[1]-1,+t[2]).getDay()]+', '+(+t[2])+'. '+MON[t[1]-1];}
+
+// ---- Speicher auf dem Handy ----
+function db(){return new Promise(function(ok,nein){var r=indexedDB.open('familientagebuch-handy',1);r.onupgradeneeded=function(){r.result.createObjectStore('d');};r.onsuccess=function(){ok(r.result);};r.onerror=function(){nein(r.error);};});}
+async function ablage(art,wert){var d=await db();return new Promise(function(ok,nein){var t=d.transaction('d',art==='lies'?'readonly':'readwrite'),s=t.objectStore('d'),r=art==='lies'?s.get('buch'):art==='weg'?s.delete('buch'):s.put(wert,'buch');t.oncomplete=function(){d.close();ok(r.result);};t.onerror=t.onabort=function(){d.close();nein(t.error);};});}
+
+// ---- Datei öffnen: «FTB1», Länge, Verzeichnis, Bilder ----
+async function oeffne(b){
+  var k=await b.slice(0,8).arrayBuffer();
+  if(k.byteLength<8||new TextDecoder().decode(k.slice(0,4))!=='FTB1')throw new Error('Das ist nicht die Tagebuch-Datei. Sie heisst «Familientagebuch.tagebuch».');
+  var n=new DataView(k).getUint32(4,true),halb='Die Datei ist nicht vollständig geladen. Versuch es bitte nochmals.';
+  if(b.size<8+n)throw new Error(halb);
+  var p=JSON.parse(await b.slice(8,8+n).text()),e=p.bilder[p.bilder.length-1];
+  if(e&&b.size<8+n+e[0]+e[1])throw new Error(halb);
+  Object.values(urls).forEach(function(u){URL.revokeObjectURL(u);});urls={};$('ferien').textContent='';
+  P=p;datei=b;basis=8+n;
+}
+function url(i){if(!urls[i]){var s=P.bilder[i];urls[i]=URL.createObjectURL(datei.slice(basis+s[0],basis+s[0]+s[1],'image/jpeg'));}return urls[i];}
+async function uebernehmen(b,merken){
+  try{
+    $('hinweis').textContent='Das Tagebuch wird geladen, einen Moment …';
+    // Zuerst ganz einlesen: Die ausgewählte Datei im kDrive ist später nicht mehr erreichbar.
+    var ganz=new Blob([await b.arrayBuffer()]);await oeffne(ganz);
+    if(merken){if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist().catch(function(){});await ablage('schreib',ganz);}
+    los();
+  }catch(e){
+    var t=e&&e.name==='QuotaExceededError'?'Auf dem Handy ist zu wenig Platz frei.':e&&e.name==='NotReadableError'?'Die Datei konnte nicht gelesen werden. Lade sie in der kDrive-App zuerst herunter und versuch es nochmals.':e.message||'Das hat nicht geklappt.';
+    $('hinweis').textContent=t;if(P&&!$('buch').hidden)alert(t);
+  }
+}
+
+// ---- Tagebuch ----
+function los(){
+  $('start').hidden=true;$('buch').hidden=$('unten').hidden=false;$('ferien').hidden=true;
+  monate=[];P.eintraege.forEach(function(e){var m=e.d.slice(0,7);if(monate.indexOf(m)<0)monate.push(m);});monate.sort();
+  var W=$('wer');W.textContent='';[['alle','Alle'],['k0',P.kinder[0]],['k1',P.kinder[1]],['fav','★ Lieblingsfotos']].forEach(function(x){var b=el('button',x[0]===wer?'an':'',x[1]);b.onclick=function(){wer=x[0];[].forEach.call(W.children,function(c){c.classList.toggle('an',c===b);});zeige(jetzt);};W.appendChild(b);});
+  reiter('buch');zeige(monate[monate.length-1]);
+}
+function passt(e){return wer==='alle'||(wer==='fav'?e.fotos.some(function(f){return f[2];}):e.kinder.indexOf(P.kinder[+wer[1]])>=0);}
+function zeige(m){
+  jetzt=m;var j=m.slice(0,4),n=+m.slice(5),i=monate.indexOf(m),J=$('jahre');document.body.style.setProperty('--area',FARBEN[(n-1)%5]);
+  J.textContent='';monate.map(function(x){return x.slice(0,4);}).filter(function(x,k,a){return a.indexOf(x)===k;}).forEach(function(x){var b=el('button',x===j?'an':'',x);b.onclick=function(){
+    // im neuen Jahr beim gleichen Monat bleiben, sonst beim nächstliegenden
+    zeige(monate.filter(function(q){return q.slice(0,4)===x;}).sort(function(a,c){return Math.abs(a.slice(5)-n)-Math.abs(c.slice(5)-n);})[0]);};J.appendChild(b);});
+  $('monat').textContent=MON[n-1];$('zurueck').disabled=i<1;$('vor').disabled=i>=monate.length-1;
+  var E=P.eintraege.filter(function(e){return e.d.slice(0,7)===m&&passt(e);}),K=$('kal'),T=$('tage');K.textContent=T.textContent='';liste=[];
+  ['Mo','Di','Mi','Do','Fr','Sa','So'].forEach(function(x){K.appendChild(el('span','wt',x));});
+  for(var l=(new Date(+j,n-1,1).getDay()+6)%7;l>0;l--)K.appendChild(el('span'));
+  for(var t=1,letzter=new Date(+j,n,0).getDate();t<=letzter;t++)(function(t){
+    var e=E.filter(function(x){return +x.d.slice(8)===t;});if(!e.length){K.appendChild(el('span','',String(t)));return;}
+    var f=[].concat.apply([],e.map(function(x){return x.fotos;})),b=el('button',f.length?'mit':'');b.setAttribute('aria-label',lang(e[0].d));
+    if(f.length){var im=el('img');im.alt='';im.src=url((f.filter(function(x){return x[2];})[0]||f[0])[0]);b.appendChild(im);}
+    b.appendChild(el('b','',String(t)));b.onclick=function(){document.querySelector('article[data-d="'+e[0].d+'"]').scrollIntoView({behavior:'smooth'});};K.appendChild(b);
+  })(t);
+  E.forEach(function(e){
+    var a=el('article');a.dataset.d=e.d;a.appendChild(el('div','datum',lang(e.d)));if(e.titel)a.appendChild(el('h3','',e.titel));if(e.text)a.appendChild(el('p','',e.text));
+    if(e.videos)a.appendChild(el('p','leise',e.videos===1?'Dazu gibt es ein Video am Mac.':'Dazu gibt es '+e.videos+' Videos am Mac.'));
+    var g=el('div','fotos');e.fotos.forEach(function(f){if(wer==='fav'&&!f[2])return;var n=liste.length,b=el('button'),im=el('img');liste.push([f,e]);b.style.setProperty('--v',f[1]);im.loading='lazy';im.decoding='async';im.alt='Foto vom '+lang(e.d);im.src=url(f[0]);b.appendChild(im);if(f[2])b.appendChild(el('i','','★'));
+      b.onclick=function(){gross(n);history.pushState({g:1},'');};g.appendChild(b);});
+    if(g.children.length)a.appendChild(g);T.appendChild(a);});
+  if(!E.length)T.appendChild(el('p','leer leise','In diesem Monat gibt es dazu keinen Eintrag.'));
+  scrollTo(0,0);
+}
+$('zurueck').onclick=function(){zeige(monate[monate.indexOf(jetzt)-1]);};$('vor').onclick=function(){zeige(monate[monate.indexOf(jetzt)+1]);};
+
+// ---- Ferien: die gleichen Seiten wie am Mac, die Bilder kommen aus der Datei ----
+function reiter(t){
+  [].forEach.call($('unten').children,function(b){b.classList.toggle('an',b.dataset.t===t);});$('ferien').hidden=t!=='ferien';document.body.style.overflow=t==='ferien'?'hidden':'';
+  if(t==='ferien'&&!$('ferien').firstChild){var f=el('iframe');f.title='Ferien';f.srcdoc=P.ferien.replace(/foto:(\d+);/g,function(_,i){return url(+i);});$('ferien').appendChild(f);}
+}
+[].forEach.call($('unten').children,function(b){b.onclick=function(){reiter(b.dataset.t);};});
+
+// ---- Grossansicht ----
+function gross(n){gi=(n+liste.length)%liste.length;var q=liste[gi];$('gi').src=url(q[0][0]);$('gt').textContent=lang(q[1].d)+' '+q[1].d.slice(0,4)+(q[1].titel?' · '+q[1].titel:'');$('gross').hidden=false;}
+$('gl').onclick=function(){gross(gi-1);};$('gr').onclick=function(){gross(gi+1);};$('gz').onclick=function(){$('gross').hidden=true;history.back();};
+addEventListener('popstate',function(){$('gross').hidden=true;});
+var x0=null;$('gross').addEventListener('touchstart',function(e){x0=e.touches.length===1?e.touches[0].clientX:null;},{passive:true});
+$('gross').addEventListener('touchend',function(e){if(x0===null)return;var d=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(d)>50&&!(window.visualViewport&&visualViewport.scale>1.05))gross(gi+(d<0?1:-1));});
+
+// ---- Laden ----
+$('laden').onclick=$('neu').onclick=function(){$('datei').click();};
+$('datei').onchange=function(){var f=this.files[0];this.value='';if($('dlg').open)$('dlg').close();if(f)uebernehmen(f,true);};
+$('mehr').onclick=function(){var s=P.stand;$('stand').textContent='Dein Tagebuch auf dem Handy ist vom '+(+s.slice(8,10))+'. '+MON[s.slice(5,7)-1]+' '+s.slice(0,4)+'. Wähle im kDrive die neue Datei aus dem Ordner «Handy», sie ersetzt die alte.';$('dlg').showModal();};
+$('zu').onclick=function(){$('dlg').close();};
+$('weg').onclick=async function(){if(!confirm('Tagebuch von diesem Handy entfernen? Im kDrive bleibt alles.'))return;await ablage('weg');location.reload();};
+// nur in der Vorführ-Fassung vorhanden
+if(window.BEISPIEL){$('probe').hidden=false;$('probe').onclick=function(){uebernehmen(new Blob([Uint8Array.from(atob(window.BEISPIEL),function(c){return c.charCodeAt(0);})]),false);};}
+if('serviceWorker' in navigator&&isSecureContext&&!window.BEISPIEL)navigator.serviceWorker.register('sw.js').catch(function(){});
+ablage('lies').then(async function(b){if(b){await oeffne(b);los();}else $('start').hidden=false;}).catch(function(){$('start').hidden=false;});
+})();
+</script>
+</body>
+</html>
