@@ -38,7 +38,7 @@ let versatz = 0;
 db.ref('.info/serverTimeOffset').on('value', s => { versatz = s.val() || 0; });
 const uhr = () => Date.now() + versatz;
 
-let D = { players:{}, answers:{}, custom:{}, state:{ phase:'offen' }, ab:0 };
+let D = { players:{}, answers:{}, custom:{}, state:{ phase:'offen' }, ab:0, min:0 };
 let da = false, letzte = '';
 
 /* ---------- Spielregeln: jede Person spielt für sich, in eigener Reihenfolge ---------- */
@@ -61,13 +61,31 @@ function punkteFuer(f, v) {
   const st = jahr ? [3, 10, 25] : [.05, .15, .3].map(x => x * Math.abs(f.z));
   return ab <= st[0] ? 150 : ab <= st[1] ? 100 : ab <= st[2] ? 50 : 0;
 }
-const meinePunkte = () => alleFragen().reduce((n, f) => n + punkteFuer(f, (antwort(f.id) || {}).a), 0);
+/* Gewertet wird der Durchschnitt pro gespielter Frage. Eine Frage zählt als gespielt, sobald sie beantwortet oder die Zeit um ist.
+   Im Spieler steht: s = Punktesumme, g = gespielte Fragen, p = Schnitt (0, solange zu wenig gespielt ist). Der Frame liest nur p. */
+const mindest = () => D.min || (PROBE ? 3 : 10);
+const schnitt = (s, g) => g ? Math.round(s / g * 10) / 10 : 0;
+function standVon(pid, dazu) {
+  let s = 0, g = 0;
+  alleFragen().forEach(f => { let a = (D.answers[f.id] || {})[pid]; if (!a) return; if (dazu && dazu.id === f.id) a = { s:a.s, a:dazu.a }; if (hatGetippt(a)) { s += punkteFuer(f, a.a); g++; } else if (restFuer(f, a) === 0) g++; });
+  return { s, g };
+}
+/* Schreibt die Stände in ein Update. Hat am Schluss niemand genug gespielt, zählen alle. */
+function staende(n, min) {
+  const st = Object.keys(D.players).map(id => Object.assign({ id }, standVon(id))), alle = !st.some(x => x.g >= min);
+  st.forEach(x => { n[`players/${x.id}/s`] = x.s; n[`players/${x.id}/g`] = x.g; n[`players/${x.id}/p`] = x.g >= min || alle && n['state/phase'] === 'finale' ? schnitt(x.s, x.g) : 0; });
+  return n;
+}
 const spieler = () => Object.keys(D.players).map(id => Object.assign({ id }, D.players[id]));
 function rangliste() {
-  const l = spieler().map(p => Object.assign(p, { pkt:p.p || 0 })).sort((a, b) => b.pkt - a.pkt || (a.j || 0) - (b.j || 0));
-  l.forEach(p => { p.rang = 1 + l.filter(x => x.pkt > p.pkt).length; });
+  const l = spieler().map(p => Object.assign(p, { ges:p.g || 0, pkt:schnitt(p.s || 0, p.g || 0) })), alle = D.state.phase === 'finale' && !l.some(p => p.ges >= mindest());
+  l.forEach(p => { p.drin = p.ges > 0 && (alle || p.ges >= mindest()); p.fehlt = Math.max(0, mindest() - p.ges); });
+  l.sort((a, b) => b.drin - a.drin || (a.drin ? b.pkt - a.pkt : 0) || b.ges - a.ges || (a.j || 0) - (b.j || 0));
+  l.forEach(p => { p.rang = p.drin ? 1 + l.filter(x => x.drin && x.pkt > p.pkt).length : 0; });
   return l;
 }
+const wert = p => p.drin ? 'Ø ' + zahl(p.pkt) : `noch ${p.fehlt}`;
+const nochText = n => n === 1 ? 'Noch 1 Frage' : `Noch ${n} Fragen`;
 const zu = () => D.ab > uhr();
 const abText = () => { const d = new Date(D.ab); return d.toLocaleDateString('de-CH', { day:'numeric', month:'long' }) + ' um ' + d.toLocaleTimeString('de-CH', { hour:'2-digit', minute:'2-digit' }) + ' Uhr'; };
 
@@ -81,12 +99,12 @@ function handy() {
   if (lief && (!dran || dran.id !== lief)) zuletzt = lief;
   lief = dran ? dran.id : null;
   const fertig = alle.filter(f => antwort(f.id)).length;
-  const kopf = `<div class="kopf"><button class="mini" data-t="aendern">${esc(p.e)} ${esc(p.n)}</button><span class="p">${zahl(ichR.pkt)} Punkte</span></div>`;
+  const kopf = `<div class="kopf"><button class="mini" data-t="aendern">${esc(p.e)} ${esc(p.n)}</button><span class="p">${ichR.ges ? 'Ø ' + zahl(ichR.pkt) + ' Punkte' : ''}</span></div>`;
   const leiste = merk.hol('leitung_' + raum) === '1' ? `<div class="leiste"><a class="mini" href="${esc(LINK.leitig)}">Spielleitung</a></div>` : '';
   const rahmen = i => `<main class="h">${kopf}${i}${leiste}</main>`;
   const mitte = (e, t, k, unten) => rahmen(`<div class="mitte"><div class="riesig">${e}</div><h1>${t}</h1>${k || ''}</div>${unten || ''}`);
-  const platz = `<p>Du bist auf Platz ${ichR.rang} von ${l.length}.</p>`;
-  if (st.phase === 'finale') return mitte(ichR.rang < 4 ? ['🥇', '🥈', '🥉'][ichR.rang - 1] : '✨', ichR.rang === 1 ? 'Du hast gewonnen!' : 'Platz ' + ichR.rang, `<p>${zahl(ichR.pkt)} Punkte</p><div class="podium">${l.slice(0, 3).map(x => `<p><strong>${x.rang}. ${esc(x.e)} ${esc(x.n)}</strong> ${zahl(x.pkt)}</p>`).join('')}</div>`);
+  const platz = ichR.drin ? `<p>Dein Schnitt: ${zahl(ichR.pkt)} Punkte pro Frage. Damit bist du auf Platz ${ichR.rang} von ${l.filter(x => x.drin).length}.</p>` : `<p>Dein Schnitt: ${zahl(ichR.pkt)} Punkte pro Frage. ${nochText(ichR.fehlt)}, dann bist du in der Rangliste.</p>`;
+  if (st.phase === 'finale') return mitte(!ichR.drin ? '✨' : ichR.rang < 4 ? ['🥇', '🥈', '🥉'][ichR.rang - 1] : '✨', !ichR.drin ? 'Danke fürs Mitspielen!' : ichR.rang === 1 ? 'Du hast gewonnen!' : 'Platz ' + ichR.rang, `<p>${ichR.drin ? `Im Schnitt ${zahl(ichR.pkt)} Punkte pro Frage` : `Für die Rangliste brauchte es ${mindest()} gespielte Fragen.`}</p><div class="podium">${l.filter(x => x.drin).slice(0, 3).map(x => `<p><strong>${x.rang}. ${esc(x.e)} ${esc(x.n)}</strong> ${wert(x)}</p>`).join('')}</div>`);
   if (st.phase === 'count') return uhr() >= st.bis ? mitte('🎆', 'Prosit Neujahr!') : mitte('🥂', 'Schau auf den Fernseher!', '<p>Zählt alle laut mit.</p>');
   if (zu()) return mitte(esc(p.e), 'Du bist dabei!', `<p>Los geht es am ${abText()}.</p>`);
   if (dran) {
@@ -101,7 +119,7 @@ function handy() {
     if (!pk && hatGetippt(a)) t[1] = 'Leider keine Punkte';
     return mitte(t[0], t[1], `<p>${esc(f.t)}</p><p class="loesung">${f.typ === 'quiz' ? esc(f.o[f.r]) : zahl(f.z) + ' ' + esc(f.e || '')}</p>${f.typ === 'schaetz' && hatGetippt(a) ? `<p>Du hast ${zahl(a.a)} geschätzt.</p>` : ''}${f.i ? `<p>${esc(f.i)}</p>` : ''}${platz}`, knopf);
   }
-  return mitte(esc(p.e), n ? (fertig ? 'Weiter gehts!' : 'Du bist dabei!') : 'Geschafft!', fertig ? platz : `<p>Spiel, wann du willst, und so viel du willst. Für jede Frage hast du ${DAUER.quiz} Sekunden Zeit, zum Schätzen ${DAUER.schaetz}.</p>`, knopf);
+  return mitte(esc(p.e), n ? (fertig ? 'Weiter gehts!' : 'Du bist dabei!') : 'Geschafft!', fertig ? platz : `<p>Spiel, wann du willst, und so viel du willst. Für jede Frage hast du ${DAUER.quiz} Sekunden Zeit, zum Schätzen ${DAUER.schaetz}.</p><p>Es zählt dein Durchschnitt pro Frage, nicht die Menge. Ab ${mindest()} Fragen bist du in der Rangliste.</p>`, knopf);
 }
 function anmelden() {
   const alt = bearbeite && D.players[ich];
@@ -117,7 +135,7 @@ let tab = 'spiel', form = null;
 function leitung() {
   const st = D.state, l = rangliste();
   let j;
-  if (st.phase === 'finale') j = `<h2>Siegerehrung</h2>${l.length ? `<p>Gewonnen: ${l.filter(p => p.rang === 1).map(p => esc(p.e + ' ' + p.n)).join(' und ')} mit ${zahl(l[0].pkt)} Punkten</p>` : ''}<p class="klein">Auf den Handys sofort, auf dem Frame innert drei bis vier Minuten.</p><button class="knopf hell" data-t="oeffnen">Spiel wieder öffnen</button>`;
+  if (st.phase === 'finale') j = `<h2>Siegerehrung</h2>${l.length && l[0].drin ? `<p>Gewonnen: ${l.filter(p => p.rang === 1).map(p => esc(p.e + ' ' + p.n)).join(' und ')} mit durchschnittlich ${zahl(l[0].pkt)} Punkten pro Frage</p>` : ''}<p class="klein">Auf den Handys sofort, auf dem Frame innert drei bis vier Minuten.</p><button class="knopf hell" data-t="oeffnen">Spiel wieder öffnen</button>`;
   else if (st.phase === 'count') j = `<h2>Der Countdown läuft</h2><button class="knopf" data-t="oeffnen">Countdown beenden</button>`;
   else if (zu()) j = `<h2>Startet am ${abText()}</h2><p>${l.length === 1 ? '1 Person ist' : l.length + ' Personen sind'} schon angemeldet</p><button class="knopf hell" data-t="jetzt">Schon jetzt öffnen</button>`;
   else j = `<h2>Das Spiel ist offen</h2><p>${l.length === 1 ? '1 Person spielt' : l.length + ' Personen spielen'} mit</p><button class="knopf" data-t="kueren">Sieg küren</button><p class="klein">Danach kann niemand mehr Punkte holen. Du kannst das Spiel wieder öffnen.</p>`;
@@ -127,7 +145,8 @@ function leitung() {
 }
 function tabSpiel() {
   const alle = alleFragen().length;
-  return `<ol class="liste">${rangliste().map(p => `<li><div>${p.rang}. ${esc(p.e)} ${esc(p.n)}<br><span class="art">${p.g || 0} von ${alle} gespielt</span></div><strong>${zahl(p.pkt)}</strong></li>`).join('') || '<li>Noch niemand da.</li>'}</ol>
+  return `<ol class="liste">${rangliste().map(p => `<li><div>${p.drin ? p.rang + '. ' : ''}${esc(p.e)} ${esc(p.n)}<br><span class="art">${p.ges} von ${alle} gespielt${p.drin ? '' : `, ${p.fehlt} fehlen noch`}</span></div><strong>Ø ${zahl(p.pkt)}</strong></li>`).join('') || '<li>Noch niemand da.</li>'}</ol>
+  <h2>In der Rangliste ab</h2><div class="zwei">${[5, 10, 15, 20].map(n => `<button class="wahl" data-t="min" data-n="${n}" aria-pressed="${mindest() === n}">${n} Fragen</button>`).join('')}</div><p class="klein">Es zählt der Durchschnitt pro gespielter Frage. Wer weniger gespielt hat, steht ohne Platz am Schluss.</p>
   <p class="klein">Für einen Fernseher mit offener Fernseh-Ansicht:</p><div class="zwei"><button class="wahl" data-t="count" data-s="60">Countdown 1 Minute</button><button class="wahl" data-t="count" data-s="0">Countdown bis Mitternacht</button></div>`;
 }
 function tabFragen() {
@@ -167,19 +186,19 @@ function piep(hz, ms, wann) {
 const fanfare = () => [523, 659, 784, 1047].forEach((h, i) => piep(h, 380, i * .13));
 function tafel(l, max, plus) {
   const z = l.slice(0, max), r = Math.max(1, Math.ceil(z.length / 2));
-  return `<ol class="rang" style="grid-template-rows:repeat(${z.length > 5 ? r : z.length},auto);${z.length > 5 ? '' : 'grid-template-columns:1fr'}">${z.map(p => `<li class="${p.rang === 1 && p.pkt ? 'top' : ''}"><span class="nr">${p.rang}.</span><span>${esc(p.e)}</span><span class="n">${esc(p.n)}</span>${plus && plus[p.id] ? `<span class="plus">+${plus[p.id]}</span>` : ''}<span>${zahl(p.pkt)}</span></li>`).join('')}</ol>`;
+  return `<ol class="rang" style="grid-template-rows:repeat(${z.length > 5 ? r : z.length},auto);${z.length > 5 ? '' : 'grid-template-columns:1fr'}">${z.map(p => `<li class="${p.rang === 1 && p.pkt ? 'top' : ''}"><span class="nr">${p.drin ? p.rang + '.' : '–'}</span><span>${esc(p.e)}</span><span class="n">${esc(p.n)}</span>${plus && plus[p.id] ? `<span class="plus">+${plus[p.id]}</span>` : ''}<span>${wert(p)}</span></li>`).join('')}</ol>`;
 }
 function tv() {
   const st = D.state, r = rangliste();
   const wrap = i => `<main class="tv">${i}${ton || st.phase === 'finale' ? '' : '<button class="tvstart" data-t="ton">Ton und Vollbild einschalten</button>'}</main>`;
-  if (st.phase === 'finale') { const b = [r[1], r[0], r[2]], hoch = ['46vh', '58vh', '38vh'], fb = ['f1', 'f0', 'f2'];
-    return wrap(`<h1 style="text-align:center">Bravo!</h1><div class="podest">${b.map((p, i) => p ? `<div class="${fb[i]}" style="height:${hoch[i]}"><div class="riesig">${esc(p.e)}</div>${esc(p.n)}<br>${zahl(p.pkt)}<br><span style="font-size:6vh">${p.rang}.</span></div>` : '').join('')}</div>`); }
+  if (st.phase === 'finale') { const s = r.filter(p => p.drin), b = [s[1], s[0], s[2]], hoch = ['46vh', '58vh', '38vh'], fb = ['f1', 'f0', 'f2'];
+    return wrap(`<h1 style="text-align:center">Bravo!</h1><div class="podest">${b.map((p, i) => p ? `<div class="${fb[i]}" style="height:${hoch[i]}"><div class="riesig">${esc(p.e)}</div>${esc(p.n)}<br>${wert(p)}<br><span style="font-size:6vh">${p.rang}.</span></div>` : '').join('')}</div>`); }
   if (st.phase === 'count') { const s = Math.ceil((st.bis - uhr()) / 1000);
     if (s <= 0) return wrap(`<div class="fl" style="text-align:center"><div class="gross">Prosit Neujahr!</div><div class="zahl" style="font-size:34vh;color:var(--gelb)">2027</div></div>`);
     if (s <= 10) return wrap(`<div class="fl"><div class="zahl" style="color:var(--gelb)">${s}</div></div>`);
     const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), z = x => String(x).padStart(2, '0');
     return wrap(`<div class="fl" style="text-align:center"><h1>Gleich ist es so weit</h1><div class="zahl" style="font-size:28vh">${h ? h + ':' + z(m) : m}:${z(s % 60)}</div></div>`); }
-  return wrap(`<div class="start"><div><h1>Silvester-Spiel 2026</h1><p style="font-size:4.4vh;margin:2vh 0 4vh">${zu() ? 'Los geht es am ' + abText() + '.' : 'Scanne den Code und spiel mit, wann du willst.'}</p>${tafel(r, 8)}</div><div class="qr">${qr(LINK.handy)}</div></div>`);
+  return wrap(`<div class="start"><div><h1>Silvester-Spiel 2026</h1><p style="font-size:4.4vh;margin:2vh 0 4vh">${zu() ? 'Los geht es am ' + abText() + '.' : `Scanne den Code und spiel mit, wann du willst. Es zählt der Durchschnitt pro Frage, ab ${mindest()} Fragen.`}</p>${tafel(r, 8)}</div><div class="qr">${qr(LINK.handy)}</div></div>`);
 }
 
 /* ---------- Konfetti ---------- */
@@ -212,6 +231,7 @@ function zeichne(zwang) {
 let altePhase = null, alteZahl = null;
 function takt() {
   const st = D.state, f = modus === 'handy' && laeuft();
+  if (da) gleicheAb();
   if (modus === 'tv') {
     const s = st.phase === 'count' ? Math.ceil((st.bis - uhr()) / 1000) : null;
     if (s !== alteZahl) { if (s !== null && s > 0 && s <= 10) piep(660, 140); if (s === 0 && alteZahl === 1) { fanfare(); konfetti(30000); } alteZahl = s; }
@@ -230,9 +250,18 @@ const feld = id => { const e = document.getElementById(id); return e ? e.value.t
 const alsZahl = s => { const t = s.replace(/['’\s]/g, '').replace(',', '.'); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; };
 const fehler = () => { meldung = 'Das hat nicht geklappt. Prüfe die Verbindung und versuche es nochmals.'; zeichne(true); };
 /* Antwort und Punktestand gehen zusammen raus, so passt die Rangliste immer */
+function eigenerStand(dazu) { const x = standVon(ich, dazu), n = {}; n[`players/${ich}/s`] = x.s; n[`players/${ich}/g`] = x.g; n[`players/${ich}/p`] = x.g >= mindest() ? schnitt(x.s, x.g) : 0; return n; }
+/* Läuft die Zeit ab, zählt die Frage mit 0 Punkten. Auch nach dem Zuklappen des Handys wird das hier nachgeholt. */
+let abgleich = '';
+function gleicheAb() {
+  const p = D.players[ich]; if (modus !== 'handy' || !p || D.state.phase !== 'offen') return;
+  const n = eigenerStand(), k = JSON.stringify(n);
+  if (['s', 'g', 'p'].every(x => (p[x] || 0) === n[`players/${ich}/${x}`])) { abgleich = ''; return; }
+  if (k === abgleich) return; abgleich = k; wurzel.update(n).catch(() => { abgleich = ''; });
+}
 function speichere(id, v) {
   const a = antwort(id), f = frage(id); if (!a || hatGetippt(a) || restFuer(f, a) === 0) return;
-  meldung = ''; const n = {}; n[`answers/${id}/${ich}/a`] = v; n[`players/${ich}/p`] = meinePunkte() + punkteFuer(f, v); n[`players/${ich}/g`] = alleFragen().filter(x => antwort(x.id)).length;
+  meldung = ''; const n = {}; n[`answers/${id}/${ich}/a`] = v; Object.assign(n, eigenerStand({ id, a:v }));
   wurzel.update(n).catch(fehler); window.scrollTo(0, 0);
 }
 function formLesen() { if (!form) return; form.t = feld('ft'); if (form.typ === 'quiz') { form.o = [0, 1, 2, 3].map(i => feld('fo' + i)); const r = document.querySelector('input[name=fr]:checked'); form.r = r ? +r.value : null; } else { form.z = feld('fz'); form.e = feld('fe'); } }
@@ -245,13 +274,14 @@ const T = {
     wurzel.child('players/' + ich).update({ n:entw.n.slice(0, 16), e:entw.e, j:alt ? alt.j : JETZT }).catch(fehler);
   },
   weiter() { const n = naechste(); if (!n || laeuft()) return; zuletzt = null; meldung = ''; wurzel.child(`answers/${n.id}/${ich}`).set({ s:JETZT }).catch(fehler); window.scrollTo(0, 0); },
-  nochmals() { if (!PROBE) return; const n = {}; alleFragen().forEach(f => { n[`answers/${f.id}/${ich}`] = null; }); n[`players/${ich}/p`] = 0; n[`players/${ich}/g`] = 0; zuletzt = null; wurzel.update(n).catch(fehler); },
+  nochmals() { if (!PROBE) return; const n = {}; alleFragen().forEach(f => { n[`answers/${f.id}/${ich}`] = null; }); n[`players/${ich}/p`] = 0; n[`players/${ich}/g`] = 0; n[`players/${ich}/s`] = 0; zuletzt = null; wurzel.update(n).catch(fehler); },
   antwort(d) { speichere(d.id, +d.a); },
   schaetz(d) { const z = alsZahl(feld('sz')); if (isNaN(z)) { meldung = 'Gib eine Zahl ein.'; return zeichne(); } speichere(d.id, z); },
   tab(d) { formLesen(); tab = d.id; zeichne(true); },
   jetzt() { if (confirm('Das Spiel schon jetzt für alle öffnen?')) wurzel.child('ab').set(0).catch(fehler); },
-  kueren() { if (confirm('Spiel beenden und den Sieg küren?')) wurzel.child('state').set({ phase:'finale' }).catch(fehler); },
-  oeffnen() { wurzel.child('state').set({ phase:'offen' }).catch(fehler); },
+  kueren() { if (confirm('Spiel beenden und den Sieg küren?')) wurzel.update(staende({ 'state/phase':'finale' }, mindest())).catch(fehler); },
+  min(d) { wurzel.update(staende({ min:+d.n }, +d.n)).catch(fehler); },
+  oeffnen() { wurzel.update(staende({ 'state/phase':'offen', 'state/bis':null }, mindest())).catch(fehler); },
   count(d) { let bis = uhr() + 1000 * d.s; if (d.s === '0') { const m = new Date(uhr()); m.setHours(24, 0, 0, 0); bis = m.getTime(); } wurzel.child('state').set({ phase:'count', bis }).catch(fehler); window.scrollTo(0, 0); },
   raus(d) { if (!confirm(`${D.players[d.id].n} entfernen?`)) return; const n = {}; n['players/' + d.id] = null; Object.keys(D.answers).forEach(i => { n[`answers/${i}/${d.id}`] = null; }); wurzel.update(n).catch(fehler); },
   leer() { if (confirm('Alle Leute und Punkte löschen?')) wurzel.update({ players:null, answers:null, state:{ phase:'offen' } }).catch(fehler); },
@@ -283,7 +313,7 @@ let offT = null;
 db.ref('.info/connected').on('value', s => { clearTimeout(offT); if (s.val()) document.getElementById('offline').hidden = true; else offT = setTimeout(() => { document.getElementById('offline').hidden = false; }, 4000); });
 wurzel.on('value', s => {
   const v = s.val() || {}; da = true;
-  D = { players:v.players || {}, answers:v.answers || {}, custom:v.custom || {}, state:v.state || { phase:'offen' }, ab:v.ab || 0 };
+  D = { players:v.players || {}, answers:v.answers || {}, custom:v.custom || {}, state:v.state || { phase:'offen' }, ab:v.ab || 0, min:v.min || 0 };
   phasenwechsel(); takt();
 }, () => { app.innerHTML = '<main class="h"><div class="mitte"><div class="riesig">🔒</div><h1>Das Spiel ist noch nicht offen</h1><p>Die Datenbank lässt noch niemanden hinein. Gib bitte Michèle Bescheid.</p></div></main>'; da = false; });
 setInterval(takt, 250);
